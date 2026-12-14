@@ -1,0 +1,32 @@
+use crate::expression::{Expression, Visitor};
+
+pub struct AstPrinter;
+
+impl AstPrinter {
+	pub fn print(&self, expr: &Expression) -> String {
+		expr.accept(self)
+	}
+	
+	fn parenthesize(&self, name: &str, exprs: &[&Expression]) -> String {
+		let mut str = format!("({}", name).to_string();
+		
+		for expr in exprs {
+			str += " ";
+			str += &expr.accept::<String>(self);
+		}
+		
+		str + ")"
+	}
+}
+
+impl Visitor<String> for AstPrinter {
+	fn visitExpr(&self, expr: &Expression) -> String {
+		match expr {
+			Expression::Binary { left, operator, right } => self.parenthesize(operator.lexeme.as_str(), &[left, right]),
+			Expression::Grouping { expression } => self.parenthesize("group", &[expression]),
+			// Expression::Literal { value } => format!("{:?}", std::any::type_name_of_val(value.as_any())),
+			Expression::Literal { value } => format!("{:?}", value),
+			Expression::Unary { operator, right } => self.parenthesize(operator.lexeme.as_str(), &[right]),
+		}
+	}
+}

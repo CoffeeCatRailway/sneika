@@ -11,7 +11,6 @@ impl Interpreter {
 	pub fn interpret(&self, expression: &Expression) {
 		let value = self.evaluate(expression);
 		println!("{:?}", value);
-		println!("{:?}", value.as_any()..is::<&'static str>());
 	}
 	
 	fn evaluate(&self, expression: &Expression) -> AnyContainer {

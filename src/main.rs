@@ -6,7 +6,6 @@ mod expression;
 mod ast_printer;
 mod parser;
 mod interpreter;
-mod container;
 
 use std::{env, fs, io};
 use std::any::Any;

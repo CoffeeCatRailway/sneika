@@ -1,7 +1,6 @@
-use crate::container::AnyContainer;
 use crate::errorToken;
 use crate::expression::Expression;
-use crate::token::{Token, TokenType};
+use crate::token::{Literal, Token, TokenType};
 
 pub struct Parser {
 	tokens: Vec<Token>,
@@ -83,12 +82,12 @@ impl Parser {
 	}
 	
 	fn primary(&mut self) -> Expression {
-		if self.exprMatch(&[TokenType::False]) { return Expression::Literal { value: AnyContainer::new(false) }; }
-		if self.exprMatch(&[TokenType::True]) { return Expression::Literal { value: AnyContainer::new(true) }; }
-		if self.exprMatch(&[TokenType::Null]) { return Expression::Literal { value: AnyContainer::empty() }; }
+		if self.exprMatch(&[TokenType::False]) { return Expression::Literal(Literal::Boolean(false)); }
+		if self.exprMatch(&[TokenType::True]) { return Expression::Literal(Literal::Boolean(true)); }
+		if self.exprMatch(&[TokenType::Null]) { return Expression::Literal(Literal::Null); }
 		
 		if self.exprMatch(&[TokenType::Number, TokenType::String]) {
-			return Expression::Literal { value: self.previous().literal.clone() }
+			return Expression::Literal(self.previous().literal.clone())
 		}
 		
 		if self.exprMatch(&[TokenType::ParenOpen]) {

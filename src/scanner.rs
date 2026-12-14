@@ -1,6 +1,5 @@
-use crate::container::AnyContainer;
 use crate::errorGeneric;
-use crate::token::{Token, TokenType};
+use crate::token::{Literal, Token, TokenType};
 
 const KEYWORDS: &[(&str, TokenType)] = &[
 	("atre", TokenType::Or),
@@ -55,7 +54,7 @@ impl Scanner {
 			self.scanToken();
 		}
 		
-		self.tokens.push(Token::new(TokenType::EOF, "".to_string(), AnyContainer::empty(), self.line));
+		self.tokens.push(Token::new(TokenType::EOF, "".to_string(), Literal::Null, self.line));
 		&self.tokens
 	}
 	
@@ -70,10 +69,10 @@ impl Scanner {
 	}
 	
 	fn addTokenNoLiteral(&mut self, token: TokenType) {
-		self.addToken(token, AnyContainer::empty());
+		self.addToken(token, Literal::Null);
 	}
 	
-	fn addToken(&mut self, token: TokenType, literal: AnyContainer) {
+	fn addToken(&mut self, token: TokenType, literal: Literal) {
 		let text = self.source[self.start..self.current].to_string();
 		self.tokens.push(Token::new(token, text, literal, self.line));
 	}
@@ -136,7 +135,7 @@ impl Scanner {
 		self.advance();
 		
 		let text = self.source[(self.start + 1)..(self.current - 1)].to_string();
-		self.addToken(TokenType::String, AnyContainer::new(text));
+		self.addToken(TokenType::String, Literal::String(text));
 	}
 	
 	fn number(&mut self) {
@@ -149,9 +148,9 @@ impl Scanner {
 			while self.isDigit(self.peek()) {
 				self.advance();
 			}
-			self.addToken(TokenType::Number, AnyContainer::new(self.source[self.start..self.current].parse::<f64>().unwrap()));
+			self.addToken(TokenType::Number, Literal::Float(self.source[self.start..self.current].parse::<f64>().unwrap()));
 		} else {
-			self.addToken(TokenType::Number, AnyContainer::new(self.source[self.start..self.current].parse::<i64>().unwrap()));
+			self.addToken(TokenType::Number, Literal::Integer(self.source[self.start..self.current].parse::<i64>().unwrap()));
 		}
 	}
 	

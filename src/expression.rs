@@ -1,6 +1,5 @@
 use std::fmt::Debug;
-use crate::container::AnyContainer;
-use crate::token::Token;
+use crate::token::{Literal, Token};
 
 pub trait Visitor<R> {
 	fn visitExpr(&self, expr: &Expression) -> R;
@@ -10,7 +9,7 @@ pub trait Visitor<R> {
 pub enum Expression {
 	Binary { left: Box<Expression>, operator: Token, right: Box<Expression> },
 	Grouping { expression: Box<Expression> },
-	Literal { value: AnyContainer },
+	Literal(Literal),
 	Unary { operator: Token, right: Box<Expression> },
 }
 

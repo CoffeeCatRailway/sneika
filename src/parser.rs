@@ -97,16 +97,18 @@ impl Parser {
 		}
 		
 		errorToken(self.peek(), "Expected expression.");
-		panic!()
+		// panic!()
+		Expression::Literal(Literal::Null)
 	}
 	
-	fn consume(&mut self, tokenType: TokenType, message: &str) -> &Token {
+	fn consume(&mut self, tokenType: TokenType, message: &str) -> Option<&Token> {
 		if self.check(&tokenType) {
-			return self.advance();
+			return Some(self.advance());
 		}
 		
 		errorToken(self.peek(), message);
-		panic!()
+		// panic!()
+		None
 	}
 	
 	fn exprMatch(&mut self, types: &[TokenType]) -> bool {

@@ -148,9 +148,9 @@ impl Scanner {
 			while self.isDigit(self.peek()) {
 				self.advance();
 			}
-			self.addToken(TokenType::Number, Literal::Float(self.source[self.start..self.current].parse::<f64>().unwrap()));
+			self.addToken(TokenType::Number, Literal::Float(self.source[self.start..self.current].parse::<f64>().unwrap_or(0f64)));
 		} else {
-			self.addToken(TokenType::Number, Literal::Integer(self.source[self.start..self.current].parse::<i64>().unwrap()));
+			self.addToken(TokenType::Number, Literal::Integer(self.source[self.start..self.current].parse::<i64>().unwrap_or(0)));
 		}
 	}
 	
@@ -161,12 +161,7 @@ impl Scanner {
 		
 		let text = self.source[self.start..self.current].to_string();
 		let lookup = keywordLookup(&text);
-		let mut tokenType = TokenType::Identifier;
-		if lookup.is_some() {
-			tokenType = lookup.unwrap();
-		}
-		
-		self.addTokenNoLiteral(tokenType);
+		self.addTokenNoLiteral(lookup.unwrap_or(TokenType::Identifier));
 	}
 	
 	fn matchChar(&mut self, c: char) -> bool {

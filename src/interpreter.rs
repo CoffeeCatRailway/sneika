@@ -1,32 +1,46 @@
+use crate::environment::Environment;
+use crate::{errorGeneric, errorRuntime};
 use crate::expression::{Expression, ExpressionVisitor};
 use crate::statement::{Statement, StatementVisitor};
 use crate::token::{Literal, TokenType};
 
-pub struct Interpreter {}
+pub struct Interpreter {
+	env: Environment,
+}
 
 impl Interpreter {
-	// pub fn interpret(&self, expression: &Expression) {
-	// 	let value = self.evaluate(expression);
-	// 	println!("{}", value);
-	// }
-	pub fn interpret(&self, statements: &Vec<Statement>) {
+	pub fn new() -> Interpreter {
+		Interpreter {
+			env: Environment::new(),
+		}
+	}
+	
+	pub fn interpret(&mut self, statements: &Vec<Statement>) {
 		for statement in statements {
 			self.execute(statement);
 		}
 	}
 	
-	fn evaluate(&self, expression: &Expression) -> Literal {
+	fn evaluate(&mut self, expression: &Expression) -> Literal {
 		expression.accept(self).clone()
 	}
 	
-	fn execute(&self, statement: &Statement) {
+	fn execute(&mut self, statement: &Statement) {
 		statement.accept(self);
 	}
 }
 
 impl ExpressionVisitor<Literal> for Interpreter {
-	fn visit(&self, expr: &Expression) -> Literal {
+	fn visit(&mut self, expr: &Expression) -> Literal {
 		match expr {
+			Expression::Assign { name, value } => {
+				let value = self.evaluate(value);
+				match self.env.assign(name, value.clone()) {
+					Ok(_) => {},
+					Err(e) => errorRuntime(e.as_str()),
+				}
+				value
+			},
 			Expression::Binary { left, operator, right } => {
 				let left = self.evaluate(left);
 				let right = self.evaluate(right);
@@ -55,17 +69,31 @@ impl ExpressionVisitor<Literal> for Interpreter {
 					_ => Literal::Null,
 				}
 			},
+			Expression::Variable(name) => match self.env.get(name) {
+				Ok(value) => value.clone(),
+				Err(e) => {
+					errorGeneric(name.line, e.as_str());
+					Literal::Null
+				},
+			},
 		}
 	}
 }
 
 impl StatementVisitor<()> for Interpreter {
-	fn visit(&self, stmt: &Statement) -> () {
+	fn visit(&mut self, stmt: &Statement) -> () {
 		match stmt {
 			Statement::Expression(expression) => { self.evaluate(expression); },
 			Statement::Print(expression) => {
 				let value = self.evaluate(expression);
 				println!("{}", value);
+			},
+			Statement::Var { name, value } => {
+				let value = match &**value {
+					Expression::Literal(Literal::Null) => Literal::Null,
+					_ => self.evaluate(value),
+				};
+				self.env.define(name.lexeme.clone(), value);
 			},
 		}
 		()

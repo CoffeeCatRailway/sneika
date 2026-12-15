@@ -21,7 +21,7 @@ impl Parser {
 	pub fn parse(&mut self) -> Vec<Statement> {
 		let mut statements = Vec::new();
 		while !self.isAtEnd() {
-			match self.statement() {
+			match self.declaration() {
 				Ok(stmt) => statements.push(stmt),
 				Err(e) => {
 					errorToken(&e.0, e.1.as_str());
@@ -33,11 +33,22 @@ impl Parser {
 	}
 	
 	fn expression(&mut self) -> Result<Expression, ParseError> {
-		self.equality()
+		self.assignment()
+	}
+	
+	fn declaration(&mut self) -> Result<Statement, ParseError> {
+		if self.matchToken(&[TokenType::Var]) {
+			return self.varDeclaration();
+		}
+		
+		self.statement()
+		
+		// This is meant to called if an error occurs?
+		// self.synchronize()
 	}
 	
 	fn statement(&mut self) -> Result<Statement, ParseError> {
-		if self.exprMatch(&[TokenType::Print]) {
+		if self.matchToken(&[TokenType::Print]) {
 			return self.printStatement();
 		}
 		
@@ -47,7 +58,7 @@ impl Parser {
 	fn printStatement(&mut self) -> Result<Statement, ParseError> {
 		let expr = match self.expression() {
 			Ok(expr) => expr,
-			Err(msg) => return Err(msg),
+			Err(e) => return Err(e),
 		};
 		
 		let consume = self.consume(TokenType::Semicolon, "Expected ';' after print.");
@@ -58,10 +69,31 @@ impl Parser {
 		Ok(Statement::Print(Box::new(expr)))
 	}
 	
+	fn varDeclaration(&mut self) -> Result<Statement, ParseError> {
+		let name = match self.consume(TokenType::Identifier, "Expected variable name.") {
+			Ok(token) => token.clone(),
+			Err(e) => return Err(e),
+		};
+		
+		let mut initializer = Expression::Literal(Literal::Null);
+		if self.matchToken(&[TokenType::Equal]) {
+			initializer = match self.expression() {
+				Ok(expr) => expr,
+				Err(e) => return Err(e),
+			};
+		}
+		
+		let consume = self.consume(TokenType::Semicolon, "Expected ';' after variable declaration.");
+		if consume.is_err() {
+			return Err(consume.unwrap_err());
+		}
+		Ok(Statement::Var { name, value: Box::new(initializer) })
+	}
+	
 	fn expressionStatement(&mut self) -> Result<Statement, ParseError>  {
 		let expr = match self.expression() {
 			Ok(expr) => expr,
-			Err(msg) => return Err(msg),
+			Err(e) => return Err(e),
 		};
 		
 		let consume = self.consume(TokenType::Semicolon, "Expected ';' after expression.");
@@ -72,18 +104,40 @@ impl Parser {
 		Ok(Statement::Expression(Box::new(expr)))
 	}
 	
+	fn assignment(&mut self) -> Result<Expression, ParseError> {
+		let expr = match self.equality() {
+			Ok(expr) => expr,
+			Err(e) => return Err(e),
+		};
+		
+		if self.matchToken(&[TokenType::Equal]) {
+			let equals = self.previous().clone();
+			let value = match self.assignment() {
+				Ok(value) => value,
+				Err(e) => return Err(e),
+			};
+			
+			return match expr {
+				Expression::Variable(name) => Ok(Expression::Assign { name: name.clone(), value: Box::new(value.clone()) }),
+				_ => Err(ParseError(equals.clone(), "Invalid assignment target.".to_string()))
+			}
+		}
+		
+		Ok(expr)
+	}
+	
 	fn equality(&mut self) -> Result<Expression, ParseError> {
 		let mut expr = match self.comparison() {
 			Ok(expr) => expr,
-			Err(msg) => return Err(msg),
+			Err(e) => return Err(e),
 		};
 		
-		while self.exprMatch(&[TokenType::NotEqual, TokenType::EqualEqual]) {
+		while self.matchToken(&[TokenType::NotEqual, TokenType::EqualEqual]) {
 			let operator = self.previous().clone();
 			let right = self.comparison();
 			match right {
 				Ok(right) => expr = Expression::Binary { left: Box::new(expr), operator, right: Box::new(right) },
-				Err(msg) => return Err(msg),
+				Err(e) => return Err(e),
 			}
 		}
 		
@@ -93,15 +147,15 @@ impl Parser {
 	fn comparison(&mut self) -> Result<Expression, ParseError> {
 		let mut expr = match self.term() {
 			Ok(expr) => expr,
-			Err(msg) => return Err(msg),
+			Err(e) => return Err(e),
 		};
 		
-		while self.exprMatch(&[TokenType::Greater, TokenType::GreaterEqual, TokenType::Less, TokenType::LessEqual]) {
+		while self.matchToken(&[TokenType::Greater, TokenType::GreaterEqual, TokenType::Less, TokenType::LessEqual]) {
 			let operator = self.previous().clone();
 			let right = self.term();
 			match right {
 				Ok(right) => expr = Expression::Binary { left: Box::new(expr), operator, right: Box::new(right) },
-				Err(msg) => return Err(msg),
+				Err(e) => return Err(e),
 			}
 		}
 		
@@ -111,15 +165,15 @@ impl Parser {
 	fn term(&mut self) -> Result<Expression, ParseError> {
 		let mut expr = match self.factor() {
 			Ok(expr) => expr,
-			Err(msg) => return Err(msg),
+			Err(e) => return Err(e),
 		};
 		
-		while self.exprMatch(&[TokenType::Minus, TokenType::Plus]) {
+		while self.matchToken(&[TokenType::Minus, TokenType::Plus]) {
 			let operator = self.previous().clone();
 			let right = self.factor();
 			match right {
 				Ok(right) => expr = Expression::Binary { left: Box::new(expr), operator, right: Box::new(right) },
-				Err(msg) => return Err(msg),
+				Err(e) => return Err(e),
 			}
 		}
 		
@@ -129,15 +183,15 @@ impl Parser {
 	fn factor(&mut self) -> Result<Expression, ParseError> {
 		let mut expr = match self.unary() {
 			Ok(expr) => expr,
-			Err(msg) => return Err(msg),
+			Err(e) => return Err(e),
 		};
 		
-		while self.exprMatch(&[TokenType::Slash, TokenType::Star]) {
+		while self.matchToken(&[TokenType::Slash, TokenType::Star]) {
 			let operator = self.previous().clone();
 			let right = self.unary();
 			match right {
 				Ok(right) => expr = Expression::Binary { left: Box::new(expr), operator, right: Box::new(right) },
-				Err(msg) => return Err(msg),
+				Err(e) => return Err(e),
 			}
 		}
 		
@@ -145,31 +199,35 @@ impl Parser {
 	}
 	
 	fn unary(&mut self) -> Result<Expression, ParseError> {
-		while self.exprMatch(&[TokenType::Not, TokenType::Minus]) {
+		while self.matchToken(&[TokenType::Not, TokenType::Minus]) {
 			let operator = self.previous().clone();
 			let right = self.unary();
 			return match right {
 				Ok(right) => Ok(Expression::Unary { operator, right: Box::new(right) }),
-				Err(msg) => Err(msg),
-			}
+				Err(e) => Err(e),
+			};
 		}
 		
 		self.primary()
 	}
 	
 	fn primary(&mut self) -> Result<Expression, ParseError> {
-		if self.exprMatch(&[TokenType::False]) { return Ok(Expression::Literal(Literal::Boolean(false))); }
-		if self.exprMatch(&[TokenType::True]) { return Ok(Expression::Literal(Literal::Boolean(true))); }
-		if self.exprMatch(&[TokenType::Null]) { return Ok(Expression::Literal(Literal::Null)); }
+		if self.matchToken(&[TokenType::False]) { return Ok(Expression::Literal(Literal::Boolean(false))); }
+		if self.matchToken(&[TokenType::True]) { return Ok(Expression::Literal(Literal::Boolean(true))); }
+		if self.matchToken(&[TokenType::Null]) { return Ok(Expression::Literal(Literal::Null)); }
 		
-		if self.exprMatch(&[TokenType::Number, TokenType::String]) {
-			return Ok(Expression::Literal(self.previous().literal.clone()))
+		if self.matchToken(&[TokenType::Number, TokenType::String]) {
+			return Ok(Expression::Literal(self.previous().literal.clone()));
 		}
 		
-		if self.exprMatch(&[TokenType::ParenOpen]) {
+		if self.matchToken(&[TokenType::Identifier]) {
+			return Ok(Expression::Variable(self.previous().clone()));
+		}
+		
+		if self.matchToken(&[TokenType::ParenOpen]) {
 			let expr = match self.expression() {
 				Ok(expr) => expr,
-				Err(msg) => return Err(msg),
+				Err(e) => return Err(e),
 			};
 			
 			let consume = self.consume(TokenType::ParenClose, "Expected ')' after expression.");
@@ -177,7 +235,7 @@ impl Parser {
 				return Err(consume.unwrap_err());
 			}
 			
-			return Ok(Expression::Grouping(Box::new(expr)))
+			return Ok(Expression::Grouping(Box::new(expr)));
 		}
 		
 		Err(ParseError(self.peek().clone(), "Expected expression.".to_string()))
@@ -191,7 +249,7 @@ impl Parser {
 		Err(ParseError(self.peek().clone(), message.to_string()))
 	}
 	
-	fn exprMatch(&mut self, types: &[TokenType]) -> bool {
+	fn matchToken(&mut self, types: &[TokenType]) -> bool {
 		for tokenType in types {
 			if self.check(tokenType) {
 				self.advance();

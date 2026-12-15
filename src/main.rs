@@ -7,6 +7,7 @@ mod ast_printer;
 mod parser;
 mod interpreter;
 mod statement;
+mod environment;
 
 use std::{env, fs, io};
 use std::any::Any;
@@ -55,7 +56,7 @@ struct Sneika {
 fn main() -> io::Result<()> {
     let args: Vec<String> = env::args().skip(1).collect();
     // println!("{:?}", args);
-    let sneika = Sneika::new();
+    let mut sneika = Sneika::new();
     
     if args.len() > 1 { // Handle args later
         println!("Usage: sneika [script]");
@@ -72,11 +73,11 @@ fn main() -> io::Result<()> {
 impl Sneika {
     fn new() -> Sneika {
         Sneika {
-            interpreter: Interpreter {},
+            interpreter: Interpreter::new(),
         }
     }
     
-    fn runFile(&self, path: &str) -> io::Result<()> {
+    fn runFile(&mut self, path: &str) -> io::Result<()> {
         println!("Running script: {}", path);
         let content = fs::read_to_string(path)?;
         self.run(&content);
@@ -92,7 +93,7 @@ impl Sneika {
         Ok(())
     }
     
-    fn runPrompt(&self) -> io::Result<()> {
+    fn runPrompt(&mut self) -> io::Result<()> {
         println!("Starting Sneika prompt...");
         let mut input = String::new();
         let stdin = io::stdin();
@@ -114,7 +115,7 @@ impl Sneika {
         Ok(())
     }
     
-    fn run(&self, source: &str) {
+    fn run(&mut self, source: &str) {
         let mut scanner = Scanner::new(source.to_string());
         let tokens = scanner.scanTokens();
         let mut parser = Parser::new(tokens.clone());

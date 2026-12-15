@@ -93,10 +93,17 @@ impl ExpressionVisitor<Literal> for Interpreter {
 }
 
 impl StatementVisitor<()> for Interpreter {
-	fn visit(&mut self, stmt: &Statement) -> () {
+	fn visit(&mut self, stmt: &Statement) {
 		match stmt {
 			Statement::Block(statements) => self.executeBlock(statements, Environment::withEnclosing(self.env.clone())),
 			Statement::Expression(expression) => { self.evaluate(expression); },
+			Statement::If { condition, thenBranch, elseBranch } => match self.evaluate(condition) {
+				Literal::Boolean(true) => self.execute(thenBranch),
+				Literal::Boolean(false) => if let Some(eb) = elseBranch {
+					self.execute(eb)
+				},
+				_ => {},
+			},
 			Statement::Print(expression) => {
 				let value = self.evaluate(expression);
 				println!("{}", value);
@@ -109,6 +116,5 @@ impl StatementVisitor<()> for Interpreter {
 				self.env.borrow_mut().define(name.lexeme.clone(), value);
 			},
 		}
-		()
 	}
 }

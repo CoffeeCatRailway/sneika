@@ -1,4 +1,4 @@
-use crate::errorToken;
+use crate::{errorToken, report};
 use crate::expression::Expression;
 use crate::statement::Statement;
 use crate::token::{Literal, Token, TokenType};
@@ -48,6 +48,9 @@ impl Parser {
 	}
 	
 	fn statement(&mut self) -> Result<Statement, ParseError> {
+		if self.matchToken(&[TokenType::If]) {
+			return self.ifStatement();
+		}
 		if self.matchToken(&[TokenType::Print]) {
 			return self.printStatement();
 		}
@@ -61,17 +64,42 @@ impl Parser {
 		self.expressionStatement()
 	}
 	
+	fn ifStatement(&mut self) -> Result<Statement, ParseError> {
+		if let Err(e) = self.consume(TokenType::ParenOpen, "Expected '(' after if.") {
+			return Err(e);
+		}
+		let condition = match self.expression() {
+			Ok(e) => e,
+			Err(e) => return Err(e),
+		};
+		if let Err(e) = self.consume(TokenType::ParenClose, "Expected ')' after if condition.") {
+			return Err(e);
+		}
+		
+		let thenBranch = match self.statement() {
+			Ok(v) => Box::new(v),
+			Err(e) => return Err(e),
+		};
+		let mut elseBranch = None;
+		if self.matchToken(&[TokenType::Else]) {
+			elseBranch = match self.statement() {
+				Ok(v) => Some(Box::new(v)),
+				Err(e) => return Err(e),
+			}
+		}
+		
+		Ok(Statement::If { condition, thenBranch, elseBranch })
+	}
+	
 	fn printStatement(&mut self) -> Result<Statement, ParseError> {
 		let expr = match self.expression() {
 			Ok(expr) => expr,
 			Err(e) => return Err(e),
 		};
 		
-		let consume = self.consume(TokenType::Semicolon, "Expected ';' after print.");
-		if consume.is_err() {
-			return Err(consume.unwrap_err());
+		if let Err(e) = self.consume(TokenType::Semicolon, "Expected ';' after print.") {
+			return Err(e);
 		}
-		
 		Ok(Statement::Print(Box::new(expr)))
 	}
 	
@@ -89,9 +117,8 @@ impl Parser {
 			};
 		}
 		
-		let consume = self.consume(TokenType::Semicolon, "Expected ';' after variable declaration.");
-		if consume.is_err() {
-			return Err(consume.unwrap_err());
+		if let Err(e) = self.consume(TokenType::Semicolon, "Expected ';' after variable declaration.") {
+			return Err(e);
 		}
 		Ok(Statement::Var { name, value: Box::new(initializer) })
 	}
@@ -102,11 +129,9 @@ impl Parser {
 			Err(e) => return Err(e),
 		};
 		
-		let consume = self.consume(TokenType::Semicolon, "Expected ';' after expression.");
-		if consume.is_err() {
-			return Err(consume.unwrap_err());
+		if let Err(e) = self.consume(TokenType::Semicolon, "Expected ';' after expression.") {
+			return Err(e);
 		}
-		
 		Ok(Statement::Expression(Box::new(expr)))
 	}
 	
@@ -120,11 +145,9 @@ impl Parser {
 			}
 		}
 		
-		let consume = self.consume(TokenType::BraceClose, "Expected '}' after block.");
-		if consume.is_err() {
-			return Err(consume.unwrap_err());
+		if let Err(e) = self.consume(TokenType::BraceClose, "Expected '}' after block.") {
+			return Err(e);
 		}
-		
 		Ok(statements)
 	}
 	
@@ -254,11 +277,9 @@ impl Parser {
 				Err(e) => return Err(e),
 			};
 			
-			let consume = self.consume(TokenType::ParenClose, "Expected ')' after expression.");
-			if consume.is_err() {
-				return Err(consume.unwrap_err());
+			if let Err(e) = self.consume(TokenType::ParenClose, "Expected ')' after expression.") {
+				return Err(e);
 			}
-			
 			return Ok(Expression::Grouping(Box::new(expr)));
 		}
 		

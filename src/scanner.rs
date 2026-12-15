@@ -82,8 +82,8 @@ impl Scanner {
 	fn scanToken(&mut self) {
 		let c = self.advance();
 		match c {
-			'o' | '(' => self.addTokenNoLiteral(TokenType::ParenOpen),
-			'e' | ')' => self.addTokenNoLiteral(TokenType::ParenClose),
+			'(' => self.addTokenNoLiteral(TokenType::ParenOpen),
+			')' => self.addTokenNoLiteral(TokenType::ParenClose),
 			'{' => self.addTokenNoLiteral(TokenType::BraceOpen),
 			'}' => self.addTokenNoLiteral(TokenType::BraceClose),
 			';' => self.addTokenNoLiteral(TokenType::Semicolon),

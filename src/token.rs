@@ -1,5 +1,5 @@
-use std::cmp::{Ordering, PartialEq};
-use std::fmt::{write, Display};
+use std::cmp::PartialEq;
+use std::fmt::Display;
 use std::ops::{Add, Div, Mul, Neg, Not, Sub};
 
 #[derive(Debug, Copy, Clone, PartialEq)]
@@ -57,15 +57,6 @@ pub enum Literal {
 	Null,
 }
 
-impl Literal {
-	pub fn isNull(&self) -> bool {
-		match self {
-			Literal::Null => true,
-			_ => false,
-		}
-	}
-}
-
 impl Display for Literal {
 	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
 		match self {
@@ -83,10 +74,21 @@ impl Add for Literal {
 	fn add(self, other: Literal) -> Literal {
 		match (self, other) {
 			(Literal::String(l), Literal::String(r)) => Literal::String(format!("{}{}", l, r)),
+			
+			(Literal::String(l), Literal::Integer(r)) => Literal::String(format!("{}{}", l, r)),
+			(Literal::Integer(l), Literal::String(r)) => Literal::String(format!("{}{}", l, r)),
+			
+			(Literal::String(l), Literal::Float(r)) => Literal::String(format!("{}{}", l, r)),
+			(Literal::Float(l), Literal::String(r)) => Literal::String(format!("{}{}", l, r)),
+			
+			(Literal::String(l), Literal::Boolean(r)) => Literal::String(format!("{}{}", l, r)),
+			(Literal::Boolean(l), Literal::String(r)) => Literal::String(format!("{}{}", l, r)),
+			
 			(Literal::Integer(l), Literal::Integer(r)) => Literal::Integer(l + r),
 			(Literal::Float(l), Literal::Float(r)) => Literal::Float(l + r),
 			(Literal::Integer(l), Literal::Float(r)) => Literal::Float((l as f64) + r),
 			(Literal::Float(l), Literal::Integer(r)) => Literal::Float(l + (r as f64)),
+			
 			(_, _) => Literal::Null,
 		}
 	}

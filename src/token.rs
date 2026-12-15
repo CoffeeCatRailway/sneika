@@ -73,7 +73,7 @@ impl Display for Literal {
 			Literal::Integer(i) => write!(f, "{}", i),
 			Literal::Float(fl) => write!(f, "{}", fl),
 			Literal::Boolean(b) => write!(f, "{}", b),
-			Literal::Null => write!(f, "null"),
+			Literal::Null => write!(f, "nale"),
 		}
 	}
 }

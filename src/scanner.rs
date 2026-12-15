@@ -1,31 +1,33 @@
+use std::collections::HashMap;
+use std::sync::LazyLock;
 use crate::errorGeneric;
 use crate::token::{Literal, Token, TokenType};
 
-const KEYWORDS: &[(&str, TokenType)] = &[
+static KEYWORDS: LazyLock<HashMap<&'static str, TokenType>> = LazyLock::new(|| HashMap::from([
+	("tru", TokenType::True),
+	("folse", TokenType::False),
+	("nale", TokenType::Null),
+	
 	("atre", TokenType::Or),
 	("ane", TokenType::And),
 	
 	("ife", TokenType::If),
 	("else", TokenType::Else),
 	("ifende", TokenType::IfEnd),
-	
+
 	("fanke", TokenType::Func),
 	("fankende", TokenType::FuncEnd),
-	
+
 	("fo", TokenType::For),
 	("foende", TokenType::ForEnd),
-	
+
 	("wale", TokenType::While),
 	("walende", TokenType::WhileEnd),
-	
+
 	("printe", TokenType::Print),
 	("ritune", TokenType::Return),
 	("vare", TokenType::Var),
-];
-
-fn keywordLookup(text: &str) -> Option<TokenType> {
-	KEYWORDS.binary_search_by_key(&text, |(k, _)| k).ok().map(|i| KEYWORDS[i].1)
-}
+]));
 
 pub struct Scanner {
 	source: String,
@@ -160,8 +162,8 @@ impl Scanner {
 		}
 		
 		let text = self.source[self.start..self.current].to_string();
-		let lookup = keywordLookup(&text);
-		self.addTokenNoLiteral(lookup.unwrap_or(TokenType::Identifier));
+		let lookup = KEYWORDS.get(text.as_str());
+		self.addTokenNoLiteral(*lookup.unwrap_or(&TokenType::Identifier));
 	}
 	
 	fn matchChar(&mut self, c: char) -> bool {

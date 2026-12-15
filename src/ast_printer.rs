@@ -1,4 +1,4 @@
-use crate::expression::{Expression, Visitor};
+use crate::expression::{Expression, ExpressionVisitor};
 
 pub struct AstPrinter;
 
@@ -19,11 +19,11 @@ impl AstPrinter {
 	}
 }
 
-impl Visitor<String> for AstPrinter {
-	fn visitExpr(&self, expr: &Expression) -> String {
+impl ExpressionVisitor<String> for AstPrinter {
+	fn visit(&self, expr: &Expression) -> String {
 		match expr {
 			Expression::Binary { left, operator, right } => self.parenthesize(operator.lexeme.as_str(), &[left, right]),
-			Expression::Grouping { expression } => self.parenthesize("group", &[expression]),
+			Expression::Grouping(expression) => self.parenthesize("group", &[expression]),
 			// Expression::Literal (value) => format!("{:?}", std::any::type_name_of_val(value.as_any())),
 			Expression::Literal(value) => format!("{:?}", value),
 			Expression::Unary { operator, right } => self.parenthesize(operator.lexeme.as_str(), &[right]),

@@ -6,6 +6,7 @@ mod expression;
 mod ast_printer;
 mod parser;
 mod interpreter;
+mod statement;
 
 use std::{env, fs, io};
 use std::any::Any;
@@ -117,7 +118,7 @@ impl Sneika {
         let mut scanner = Scanner::new(source.to_string());
         let tokens = scanner.scanTokens();
         let mut parser = Parser::new(tokens.clone());
-        let expression = parser.parse();
+        let statements = parser.parse();
         
         let errorGeneral = unsafe { ERROR_GENERAL };
         if errorGeneral {
@@ -128,6 +129,6 @@ impl Sneika {
         //     println!("{:?}", token);
         // }
         // println!("{:?}", (AstPrinter {}).print(&expression))
-        self.interpreter.interpret(&expression);
+        self.interpreter.interpret(&statements);
     }
 }

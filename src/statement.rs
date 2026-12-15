@@ -7,6 +7,7 @@ pub trait StatementVisitor<R> {
 
 #[derive(Debug, Clone)]
 pub enum Statement {
+	Block(Vec<Statement>),
 	Expression(Box<Expression>),
 	Print(Box<Expression>),
 	Var { name: Token, value: Box<Expression> },

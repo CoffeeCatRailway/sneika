@@ -1,3 +1,5 @@
+use std::cell::RefCell;
+use std::rc::Rc;
 use crate::environment::Environment;
 use crate::{errorGeneric, errorRuntime};
 use crate::expression::{Expression, ExpressionVisitor};
@@ -5,13 +7,13 @@ use crate::statement::{Statement, StatementVisitor};
 use crate::token::{Literal, TokenType};
 
 pub struct Interpreter {
-	env: Environment,
+	env: Rc<RefCell<Environment>>,
 }
 
 impl Interpreter {
 	pub fn new() -> Interpreter {
 		Interpreter {
-			env: Environment::new(),
+			env: Rc::new(RefCell::new(Environment::new())),
 		}
 	}
 	
@@ -28,6 +30,16 @@ impl Interpreter {
 	fn execute(&mut self, statement: &Statement) {
 		statement.accept(self);
 	}
+	
+	fn executeBlock(&mut self, statements: &Vec<Statement>, environment: Environment) {
+		let previous = self.env.clone();
+		
+		self.env = Rc::new(RefCell::new(environment));
+		for statement in statements {
+			self.execute(statement);
+		}
+		self.env = previous;
+	}
 }
 
 impl ExpressionVisitor<Literal> for Interpreter {
@@ -35,7 +47,7 @@ impl ExpressionVisitor<Literal> for Interpreter {
 		match expr {
 			Expression::Assign { name, value } => {
 				let value = self.evaluate(value);
-				match self.env.assign(name, value.clone()) {
+				match self.env.borrow_mut().assign(name, value.clone()) {
 					Ok(_) => {},
 					Err(e) => errorRuntime(e.as_str()),
 				}
@@ -69,7 +81,7 @@ impl ExpressionVisitor<Literal> for Interpreter {
 					_ => Literal::Null,
 				}
 			},
-			Expression::Variable(name) => match self.env.get(name) {
+			Expression::Variable(name) => match self.env.borrow().get(name) {
 				Ok(value) => value.clone(),
 				Err(e) => {
 					errorGeneric(name.line, e.as_str());
@@ -83,6 +95,7 @@ impl ExpressionVisitor<Literal> for Interpreter {
 impl StatementVisitor<()> for Interpreter {
 	fn visit(&mut self, stmt: &Statement) -> () {
 		match stmt {
+			Statement::Block(statements) => self.executeBlock(statements, Environment::withEnclosing(self.env.clone())),
 			Statement::Expression(expression) => { self.evaluate(expression); },
 			Statement::Print(expression) => {
 				let value = self.evaluate(expression);
@@ -93,7 +106,7 @@ impl StatementVisitor<()> for Interpreter {
 					Expression::Literal(Literal::Null) => Literal::Null,
 					_ => self.evaluate(value),
 				};
-				self.env.define(name.lexeme.clone(), value);
+				self.env.borrow_mut().define(name.lexeme.clone(), value);
 			},
 		}
 		()

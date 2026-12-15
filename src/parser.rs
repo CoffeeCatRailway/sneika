@@ -51,6 +51,12 @@ impl Parser {
 		if self.matchToken(&[TokenType::Print]) {
 			return self.printStatement();
 		}
+		if self.matchToken(&[TokenType::BraceOpen]) {
+			return match self.block() {
+				Ok(v) => Ok(Statement::Block(v)),
+				Err(e) => Err(e),
+			};
+		}
 		
 		self.expressionStatement()
 	}
@@ -102,6 +108,24 @@ impl Parser {
 		}
 		
 		Ok(Statement::Expression(Box::new(expr)))
+	}
+	
+	fn block(&mut self) -> Result<Vec<Statement>, ParseError> {
+		let mut statements = Vec::new();
+		
+		while !self.check(&TokenType::BraceClose) && !self.isAtEnd() {
+			match self.declaration() {
+				Ok(s) => statements.push(s),
+				Err(e) => return Err(e),
+			}
+		}
+		
+		let consume = self.consume(TokenType::BraceClose, "Expected '}' after block.");
+		if consume.is_err() {
+			return Err(consume.unwrap_err());
+		}
+		
+		Ok(statements)
 	}
 	
 	fn assignment(&mut self) -> Result<Expression, ParseError> {

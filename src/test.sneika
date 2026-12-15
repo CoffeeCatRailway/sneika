@@ -1,11 +1,17 @@
-vare VAR_A = "hello"
-vare VAR_B = true
-vare VAR_C = "world"
+vare a = "hello";
+vare b = 1;
+vare c = "world";
 
-fanke meine o ARGS e
-    printe o VAR_A e
+//fanke meine o ARGS e
+//    printe o a e
+//
+//    ife o b e
+//        printe o c e
+//    ifende
+//fankende
 
-    ife o VAR_B e
-        printe o VAR_C e
-    ifende
-fankende
+{
+    printe a + c;
+    vare b = b + 1;
+    printe b;
+}

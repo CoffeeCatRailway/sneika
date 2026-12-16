@@ -12,6 +12,7 @@ pub enum Statement {
 	If { condition: Expression, thenBranch: Box<Statement>, elseBranch: Option<Box<Statement>> },
 	Print(Box<Expression>),
 	Var { name: Token, value: Box<Expression> },
+	While { condition: Expression, body: Box<Statement> },
 }
 
 impl Statement {

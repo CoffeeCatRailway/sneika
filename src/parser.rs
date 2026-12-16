@@ -1,4 +1,4 @@
-use crate::{errorToken, report};
+use crate::errorToken;
 use crate::expression::Expression;
 use crate::statement::Statement;
 use crate::token::{Literal, Token, TokenType};
@@ -43,16 +43,22 @@ impl Parser {
 		
 		self.statement()
 		
-		// This is meant to called if an error occurs?
+		// This is meant to called if an error occurs and return null?
 		// self.synchronize()
 	}
 	
 	fn statement(&mut self) -> Result<Statement, ParseError> {
+		if self.matchToken(&[TokenType::For]) {
+			return self.forStatement();
+		}
 		if self.matchToken(&[TokenType::If]) {
 			return self.ifStatement();
 		}
 		if self.matchToken(&[TokenType::Print]) {
 			return self.printStatement();
+		}
+		if self.matchToken(&[TokenType::While]) {
+			return self.whileStatement();
 		}
 		if self.matchToken(&[TokenType::BraceOpen]) {
 			return match self.block() {
@@ -62,6 +68,72 @@ impl Parser {
 		}
 		
 		self.expressionStatement()
+	}
+	
+	fn forStatement(&mut self) -> Result<Statement, ParseError> {
+		if let Err(e) = self.consume(TokenType::ParenOpen, "Expected '(' after for.") {
+			return Err(e);
+		}
+		
+		let initializer = if self.matchToken(&[TokenType::Semicolon]) {
+			None
+		} else if self.matchToken(&[TokenType::Var]) {
+			Some(match self.varDeclaration() {
+				Ok(v) => v,
+				Err(e) => return Err(e),
+			})
+		} else {
+			Some(match self.expressionStatement() {
+				Ok(v) => v,
+				Err(e) => return Err(e),
+			})
+		};
+		
+		let mut condition = if !self.check(&TokenType::Semicolon) {
+			match self.expression() {
+				Ok(v) => Some(v),
+				Err(e) => return Err(e),
+			}
+		} else {
+			None
+		};
+		if let Err(e) = self.consume(TokenType::Semicolon, "Expected ';' after for loop condition.") {
+			return Err(e);
+		}
+		
+		let increment = if !self.check(&TokenType::ParenClose) {
+			match self.expression() {
+				Ok(v) => Some(v),
+				Err(e) => return Err(e),
+			}
+		} else {
+			None
+		};
+		if let Err(e) = self.consume(TokenType::ParenClose, "Expected ')' after for clauses.") {
+			return Err(e);
+		}
+		
+		let mut body = match self.statement() {
+			Ok(v) => v,
+			Err(e) => return Err(e),
+		};
+		
+		if let Some(increment) = increment {
+			body = Statement::Block(vec![body, Statement::Expression(Box::new(increment))]);
+		}
+		
+		if let None = condition {
+			condition = Some(Expression::Literal(Literal::Boolean(true)));
+		}
+		if let Some(condition) = condition {
+			body = Statement::While { condition, body: Box::new(body) };
+		}
+		
+		if let Some(initializer) = initializer {
+			body = Statement::Block(vec![initializer, body]);
+		}
+		
+		Ok(body)
 	}
 	
 	fn ifStatement(&mut self) -> Result<Statement, ParseError> {
@@ -121,6 +193,24 @@ impl Parser {
 			return Err(e);
 		}
 		Ok(Statement::Var { name, value: Box::new(initializer) })
+	}
+	
+	fn whileStatement(&mut self) -> Result<Statement, ParseError> {
+		if let Err(e) = self.consume(TokenType::ParenOpen, "Expected '(' after while.") {
+			return Err(e);
+		}
+		let condition = match self.expression() {
+			Ok(e) => e,
+			Err(e) => return Err(e),
+		};
+		if let Err(e) = self.consume(TokenType::ParenClose, "Expected ')' after while condition.") {
+			return Err(e);
+		}
+		let body = match self.statement() {
+			Ok(v) => Box::new(v),
+			Err(e) => return Err(e),
+		};
+		Ok(Statement::While { condition, body })
 	}
 	
 	fn expressionStatement(&mut self) -> Result<Statement, ParseError>  {

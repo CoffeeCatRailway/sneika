@@ -131,6 +131,11 @@ impl StatementVisitor<()> for Interpreter {
 				};
 				self.env.borrow_mut().define(name.lexeme.clone(), value);
 			},
+			Statement::While { condition, body } => {
+				while let Literal::Boolean(true) = self.evaluate(condition) {
+					self.execute(body);
+				}
+			}
 		}
 	}
 }

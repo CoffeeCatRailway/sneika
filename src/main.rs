@@ -10,15 +10,8 @@ mod statement;
 mod environment;
 
 use std::{env, fs, io};
-use std::any::Any;
-use std::cell::RefCell;
-use std::fmt::Debug;
 use std::io::Write;
 use std::process::exit;
-use std::rc::Rc;
-use std::sync::{Arc, Mutex};
-use crate::ast_printer::AstPrinter;
-use crate::expression::Expression;
 use crate::interpreter::Interpreter;
 use crate::parser::Parser;
 use crate::scanner::Scanner;

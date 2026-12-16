@@ -25,8 +25,8 @@ impl ExpressionVisitor<String> for AstPrinter {
 			Expression::Assign { name, value } => self.parenthesize(name.lexeme.as_str(), &[value]),
 			Expression::Binary { left, operator, right } => self.parenthesize(operator.lexeme.as_str(), &[left, right]),
 			Expression::Grouping(expression) => self.parenthesize("group", &[expression]),
-			// Expression::Literal (value) => format!("{:?}", std::any::type_name_of_val(value.as_any())),
-			Expression::Literal(value) => format!("{:?}", value),
+			Expression::Literal(value) => format!("{:?}-{:?}", value, std::any::type_name_of_val(value)),
+			Expression::Logical { left, operator, right } => self.parenthesize(operator.lexeme.as_str(), &[left, right]),
 			Expression::Unary { operator, right } => self.parenthesize(operator.lexeme.as_str(), &[right]),
 			Expression::Variable(token) => format!("{}", token.lexeme),
 		}

@@ -73,6 +73,22 @@ impl ExpressionVisitor<Literal> for Interpreter {
 			},
 			Expression::Grouping(expression) => self.evaluate(expression),
 			Expression::Literal(value) => value.clone(),
+			Expression::Logical { left, operator, right } => {
+				let left = self.evaluate(left);
+				
+				match left {
+					Literal::Boolean(leftV) => {
+						if operator.tokenType == TokenType::Or {
+							if leftV { return left }
+						} else {
+							if !leftV { return left }
+						}
+					},
+					_ => {},
+				}
+				
+				self.evaluate(right)
+			},
 			Expression::Unary { operator, right } => {
 				let right = self.evaluate(right);
 				match operator.tokenType {

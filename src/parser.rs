@@ -152,7 +152,7 @@ impl Parser {
 	}
 	
 	fn assignment(&mut self) -> Result<Expression, ParseError> {
-		let expr = match self.equality() {
+		let expr = match self.or() {
 			Ok(expr) => expr,
 			Err(e) => return Err(e),
 		};
@@ -167,6 +167,42 @@ impl Parser {
 			return match expr {
 				Expression::Variable(name) => Ok(Expression::Assign { name: name.clone(), value: Box::new(value.clone()) }),
 				_ => Err(ParseError(equals.clone(), "Invalid assignment target.".to_string()))
+			}
+		}
+		
+		Ok(expr)
+	}
+	
+	fn or(&mut self) -> Result<Expression, ParseError> {
+		let mut expr = match self.and() {
+			Ok(expr) => expr,
+			Err(e) => return Err(e),
+		};
+		
+		while self.matchToken(&[TokenType::Or]) {
+			let operator = self.previous().clone();
+			let right = self.and();
+			match right {
+				Ok(right) => expr = Expression::Logical { left: Box::new(expr), operator, right: Box::new(right) },
+				Err(e) => return Err(e),
+			}
+		}
+		
+		Ok(expr)
+	}
+	
+	fn and(&mut self) -> Result<Expression, ParseError> {
+		let mut expr = match self.equality() {
+			Ok(expr) => expr,
+			Err(e) => return Err(e),
+		};
+		
+		while self.matchToken(&[TokenType::And]) {
+			let operator = self.previous().clone();
+			let right = self.equality();
+			match right {
+				Ok(right) => expr = Expression::Logical { left: Box::new(expr), operator, right: Box::new(right) },
+				Err(e) => return Err(e),
 			}
 		}
 		

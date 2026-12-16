@@ -84,7 +84,7 @@ impl Add for Literal {
 			(Literal::String(l), Literal::Boolean(r)) => Literal::String(format!("{}{}", l, r)),
 			(Literal::Boolean(l), Literal::String(r)) => Literal::String(format!("{}{}", l, r)),
 			
-			(Literal::Integer(l), Literal::Integer(r)) => Literal::Integer(l + r),
+			(Literal::Integer(l), Literal::Integer(r)) => Literal::Integer(l.overflowing_add(r).0),
 			(Literal::Float(l), Literal::Float(r)) => Literal::Float(l + r),
 			(Literal::Integer(l), Literal::Float(r)) => Literal::Float((l as f64) + r),
 			(Literal::Float(l), Literal::Integer(r)) => Literal::Float(l + (r as f64)),
@@ -99,7 +99,7 @@ impl Sub for Literal {
 	
 	fn sub(self, other: Self) -> Literal {
 		match (self, other) {
-			(Literal::Integer(l), Literal::Integer(r)) => Literal::Integer(l - r),
+			(Literal::Integer(l), Literal::Integer(r)) => Literal::Integer(l.overflowing_sub(r).0),
 			(Literal::Float(l), Literal::Float(r)) => Literal::Float(l - r),
 			(Literal::Integer(l), Literal::Float(r)) => Literal::Float((l as f64) - r),
 			(Literal::Float(l), Literal::Integer(r)) => Literal::Float(l - (r as f64)),
@@ -112,7 +112,7 @@ impl Div for Literal {
 	type Output = Literal;
 	fn div(self, other: Self) -> Literal {
 		match (self, other) {
-			(Literal::Integer(l), Literal::Integer(r)) => Literal::Integer(l / r),
+			(Literal::Integer(l), Literal::Integer(r)) => Literal::Integer(l.overflowing_div(r).0),
 			(Literal::Float(l), Literal::Float(r)) => Literal::Float(l / r),
 			(Literal::Integer(l), Literal::Float(r)) => Literal::Float((l as f64) / r),
 			(Literal::Float(l), Literal::Integer(r)) => Literal::Float(l / (r as f64)),
@@ -125,7 +125,7 @@ impl Mul for Literal {
 	type Output = Literal;
 	fn mul(self, other: Self) -> Literal {
 		match (self, other) {
-			(Literal::Integer(l), Literal::Integer(r)) => Literal::Integer(l * r),
+			(Literal::Integer(l), Literal::Integer(r)) => Literal::Integer(l.overflowing_mul(r).0),
 			(Literal::Float(l), Literal::Float(r)) => Literal::Float(l * r),
 			(Literal::Integer(l), Literal::Float(r)) => Literal::Float((l as f64) * r),
 			(Literal::Float(l), Literal::Integer(r)) => Literal::Float(l * (r as f64)),

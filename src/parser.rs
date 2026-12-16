@@ -22,7 +22,9 @@ impl Parser {
 		let mut statements = Vec::new();
 		while !self.isAtEnd() {
 			match self.declaration() {
-				Ok(stmt) => statements.push(stmt),
+				Ok(statement) => if let Some(statement) = statement {
+					statements.push(statement);
+				},
 				Err(e) => {
 					errorToken(&e.0, e.1.as_str());
 					break;
@@ -36,15 +38,24 @@ impl Parser {
 		self.assignment()
 	}
 	
-	fn declaration(&mut self) -> Result<Statement, ParseError> {
+	fn declaration(&mut self) -> Result<Option<Statement>, ParseError> {
 		if self.matchToken(&[TokenType::Var]) {
-			return self.varDeclaration();
+			return match self.varDeclaration() {
+				Ok(statement) => Ok(Some(statement)),
+				Err(_) => {
+					self.synchronize();
+					Ok(None)
+				},
+			}
 		}
 		
-		self.statement()
-		
-		// This is meant to called if an error occurs and return null?
-		// self.synchronize()
+		match self.statement() {
+			Ok(statement) => Ok(Some(statement)),
+			Err(_) => {
+				self.synchronize();
+				Ok(None)
+			}
+		}
 	}
 	
 	fn statement(&mut self) -> Result<Statement, ParseError> {
@@ -230,7 +241,9 @@ impl Parser {
 		
 		while !self.check(&TokenType::BraceClose) && !self.isAtEnd() {
 			match self.declaration() {
-				Ok(s) => statements.push(s),
+				Ok(statement) => if let Some(statement) = statement {
+					statements.push(statement);
+				},
 				Err(e) => return Err(e),
 			}
 		}

@@ -1,6 +1,6 @@
 use std::collections::HashMap;
 use std::sync::LazyLock;
-use crate::errorGeneric;
+use crate::error_handler;
 use crate::token::{Literal, Token, TokenType};
 
 static KEYWORDS: LazyLock<HashMap<&'static str, TokenType>> = LazyLock::new(|| HashMap::from([
@@ -116,7 +116,7 @@ impl Scanner {
 			} else if self.isAlpha(c) {
 				self.identifier();
 			} else {
-				errorGeneric(self.line, "Unexpected character.")
+				error_handler::error(self.line, c.to_string().as_str(), "Unexpected character.")
 			},
 		}
 	}
@@ -130,7 +130,7 @@ impl Scanner {
 		}
 		
 		if self.isAtEnd() {
-			errorGeneric(self.line, "Unterminated string.");
+			error_handler::error(self.line, "eof", "Unterminated string.");
 			return;
 		}
 		

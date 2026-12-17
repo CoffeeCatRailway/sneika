@@ -1,4 +1,4 @@
-use crate::errorToken;
+use crate::error_handler;
 use crate::expression::Expression;
 use crate::statement::Statement;
 use crate::token::{Literal, Token, TokenType};
@@ -26,7 +26,7 @@ impl Parser {
 					statements.push(statement);
 				},
 				Err(e) => {
-					errorToken(&e.0, e.1.as_str());
+					error_handler::errorToken(&e.0, e.1.as_str());
 					break;
 				},
 			}
@@ -183,7 +183,7 @@ impl Parser {
 		if let Err(e) = self.consume(TokenType::Semicolon, "Expected ';' after print.") {
 			return Err(e);
 		}
-		Ok(Statement::Print(Box::new(expr)))
+		Ok(Statement::Print(expr))
 	}
 	
 	fn varDeclaration(&mut self) -> Result<Statement, ParseError> {
@@ -203,7 +203,7 @@ impl Parser {
 		if let Err(e) = self.consume(TokenType::Semicolon, "Expected ';' after variable declaration.") {
 			return Err(e);
 		}
-		Ok(Statement::Var { name, value: Box::new(initializer) })
+		Ok(Statement::Var { name, value: initializer })
 	}
 	
 	fn whileStatement(&mut self) -> Result<Statement, ParseError> {

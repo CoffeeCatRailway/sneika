@@ -10,8 +10,8 @@ pub enum Statement {
 	Block(Vec<Statement>),
 	Expression(Box<Expression>),
 	If { condition: Expression, thenBranch: Box<Statement>, elseBranch: Option<Box<Statement>> },
-	Print(Box<Expression>),
-	Var { name: Token, value: Box<Expression> },
+	Print(Expression),
+	Var { name: Token, value: Expression },
 	While { condition: Expression, body: Box<Statement> },
 }
 

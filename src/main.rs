@@ -8,6 +8,7 @@ mod parser;
 mod interpreter;
 mod statement;
 mod environment;
+mod error_handler;
 
 use std::{env, fs, io};
 use std::io::Write;
@@ -15,32 +16,6 @@ use std::process::exit;
 use crate::interpreter::Interpreter;
 use crate::parser::Parser;
 use crate::scanner::Scanner;
-use crate::token::{Token, TokenType};
-
-static mut ERROR_GENERAL: bool = false;
-static mut ERROR_RUNTIME: bool = false;
-
-pub fn errorRuntime(message: &str) {
-    eprintln!("{}", message);
-    unsafe { ERROR_RUNTIME = true }
-}
-
-fn errorToken(token: &Token, message: &str) {
-    if token.tokenType == TokenType::EOF {
-        report(token.line, " at end", message);
-    } else {
-        report(token.line, format!(" at '{}'", token.lexeme).as_str(), message);
-    }
-}
-
-fn errorGeneric(line: usize, message: &str) {
-    report(line, "", message);
-}
-
-fn report(line: usize, location: &str, message: &str) {
-    println!("[line {}] Error{}: {}", line, location, message);
-    unsafe { ERROR_GENERAL = true }
-}
 
 struct Sneika {
     interpreter: Interpreter,
@@ -74,15 +49,10 @@ impl Sneika {
         println!("Running script: {}", path);
         let content = fs::read_to_string(path)?;
         self.run(&content);
-        let errorGeneral = unsafe { ERROR_GENERAL };
-        if errorGeneral {
+        
+        if error_handler::hadError() {
             exit(65);
         }
-        let errorRuntime = unsafe { ERROR_RUNTIME };
-        if errorRuntime {
-            exit(70);
-        }
-        
         Ok(())
     }
     
@@ -102,7 +72,7 @@ impl Sneika {
             }
             
             self.run(input.trim());
-            unsafe { ERROR_GENERAL = false; }
+            error_handler::setError(false);
         }
         
         Ok(())
@@ -114,15 +84,10 @@ impl Sneika {
         let mut parser = Parser::new(tokens.clone());
         let statements = parser.parse();
         
-        let errorGeneral = unsafe { ERROR_GENERAL };
-        if errorGeneral {
+        if error_handler::hadError() {
             return;
         }
         
-        // for token in tokens {
-        //     println!("{:?}", token);
-        // }
-        // println!("{:?}", (AstPrinter {}).print(&expression))
         self.interpreter.interpret(&statements);
     }
 }

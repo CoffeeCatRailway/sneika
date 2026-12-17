@@ -1,7 +1,7 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use crate::environment::Environment;
-use crate::{errorGeneric, errorRuntime};
+use crate::error_handler;
 use crate::expression::{Expression, ExpressionVisitor};
 use crate::statement::{Statement, StatementVisitor};
 use crate::token::{Literal, TokenType};
@@ -49,7 +49,7 @@ impl ExpressionVisitor<Literal> for Interpreter {
 				let value = self.evaluate(value);
 				match self.env.borrow_mut().assign(name, value.clone()) {
 					Ok(_) => {},
-					Err(e) => errorRuntime(e.as_str()),
+					Err(e) => error_handler::error(name.line, name.lexeme.as_str(), e.as_str()),
 				}
 				value
 			},
@@ -100,7 +100,7 @@ impl ExpressionVisitor<Literal> for Interpreter {
 			Expression::Variable(name) => match self.env.borrow().get(name) {
 				Ok(value) => value.clone(),
 				Err(e) => {
-					errorGeneric(name.line, e.as_str());
+					error_handler::error(name.line, name.lexeme.as_str(), e.as_str());
 					Literal::Null
 				},
 			},
@@ -125,7 +125,7 @@ impl StatementVisitor<()> for Interpreter {
 				println!("{}", value);
 			},
 			Statement::Var { name, value } => {
-				let value = match &**value {
+				let value = match &*value {
 					Expression::Literal(Literal::Null) => Literal::Null,
 					_ => self.evaluate(value),
 				};

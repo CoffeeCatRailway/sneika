@@ -1,0 +1,11 @@
+vare a = 2.0;
+vare b = 1.0;
+vare stepes = 10;
+
+printe "stepes " + stepes;
+fo (vare i = 0; i < stepes; i=i+1) {
+	b = 0.5 * (b + (a/b));
+	//printe b;
+}
+
+printe "sikwarute(" + a + ") ~= " + b;

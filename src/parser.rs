@@ -1,7 +1,8 @@
 use crate::error_handler;
 use crate::expression::Expression;
+use crate::literal::Literal;
 use crate::statement::Statement;
-use crate::token::{Literal, Token, TokenType};
+use crate::token::{Token, TokenType};
 
 struct ParseError(Token, String);
 
@@ -39,6 +40,15 @@ impl Parser {
 	}
 	
 	fn declaration(&mut self) -> Result<Option<Statement>, ParseError> {
+		if self.matchToken(&[TokenType::Func]) {
+			return match self.function() {
+				Ok(statement) => Ok(Some(statement)),
+				Err(_) => {
+					self.synchronize();
+					Ok(None)
+				},
+			}
+		}
 		if self.matchToken(&[TokenType::Var]) {
 			return match self.varDeclaration() {
 				Ok(statement) => Ok(Some(statement)),
@@ -100,7 +110,7 @@ impl Parser {
 			})
 		};
 		
-		let mut condition = if !self.check(&TokenType::Semicolon) {
+		let mut condition = if !self.check(TokenType::Semicolon) {
 			match self.expression() {
 				Ok(v) => Some(v),
 				Err(e) => return Err(e),
@@ -112,7 +122,7 @@ impl Parser {
 			return Err(e);
 		}
 		
-		let increment = if !self.check(&TokenType::ParenClose) {
+		let increment = if !self.check(TokenType::ParenClose) {
 			match self.expression() {
 				Ok(v) => Some(v),
 				Err(e) => return Err(e),
@@ -236,10 +246,33 @@ impl Parser {
 		Ok(Statement::Expression(Box::new(expr)))
 	}
 	
+	fn function(&mut self) -> Result<Statement, ParseError> {
+		let name = self.consume(TokenType::Identifier, "Expected function name.")?.clone();
+		self.consume(TokenType::ParenOpen, "Expected '(' after function.")?;
+		let mut parameters = Vec::new();
+		if !self.check(TokenType::ParenClose) {
+			loop {
+				if parameters.len() >= 255 {
+					return Err(ParseError(self.peek().clone(), "Can't have more than 255 parameters.".to_string()))
+				}
+				parameters.push(self.consume(TokenType::Identifier, "Expected parameter name.")?.clone());
+				
+				if !self.matchToken(&[TokenType::Dot]) {
+					break;
+				}
+			}
+		}
+		self.consume(TokenType::ParenClose, "Expected ')' after parameters.")?;
+		
+		self.consume(TokenType::BraceOpen, "Expected '{' before function body.")?;
+		let body = self.block()?;
+		Ok(Statement::Function { name: name.clone(), parameters, body })
+	}
+	
 	fn block(&mut self) -> Result<Vec<Statement>, ParseError> {
 		let mut statements = Vec::new();
 		
-		while !self.check(&TokenType::BraceClose) && !self.isAtEnd() {
+		while !self.check(TokenType::BraceClose) && !self.isAtEnd() {
 			match self.declaration() {
 				Ok(statement) => if let Some(statement) = statement {
 					statements.push(statement);
@@ -387,14 +420,43 @@ impl Parser {
 	fn unary(&mut self) -> Result<Expression, ParseError> {
 		while self.matchToken(&[TokenType::Not, TokenType::Minus]) {
 			let operator = self.previous().clone();
-			let right = self.unary();
-			return match right {
-				Ok(right) => Ok(Expression::Unary { operator, right: Box::new(right) }),
-				Err(e) => Err(e),
-			};
+			let right = self.unary()?;
+			return Ok(Expression::Unary { operator, right: Box::new(right) });
 		}
 		
-		self.primary()
+		self.call()
+	}
+	
+	fn call(&mut self) -> Result<Expression, ParseError> {
+		let mut expr = self.primary()?;
+		
+		loop {
+			if self.matchToken(&[TokenType::ParenOpen]) {
+				expr = self.finishCall(expr)?;
+			} else {
+				break;
+			}
+		}
+		
+		Ok(expr)
+	}
+	
+	fn finishCall(&mut self, callee: Expression) -> Result<Expression, ParseError> {
+		let mut arguments = Vec::new();
+		if !self.check(TokenType::ParenClose) {
+			loop {
+				if arguments.len() >= 255 {
+					return Err(ParseError(self.peek().clone(), "Can't have more than 255 arguments.".to_string()))
+				}
+				arguments.push(self.expression()?);
+				
+				if !self.matchToken(&[TokenType::Dot]) {
+					break;
+				}
+			}
+		}
+		let paren = self.consume(TokenType::ParenClose, "Expected ')' after arguments.")?;
+		Ok(Expression::Call { callee: Box::new(callee), paren: paren.clone(), arguments })
 	}
 	
 	fn primary(&mut self) -> Result<Expression, ParseError> {
@@ -426,7 +488,7 @@ impl Parser {
 	}
 	
 	fn consume(&mut self, tokenType: TokenType, message: &str) -> Result<&Token, ParseError> {
-		if self.check(&tokenType) {
+		if self.check(tokenType) {
 			return Ok(self.advance());
 		}
 		
@@ -435,7 +497,7 @@ impl Parser {
 	
 	fn matchToken(&mut self, types: &[TokenType]) -> bool {
 		for tokenType in types {
-			if self.check(tokenType) {
+			if self.check(*tokenType) {
 				self.advance();
 				return true;
 			}
@@ -444,11 +506,11 @@ impl Parser {
 		false
 	}
 	
-	fn check(&self, tokenType: &TokenType) -> bool {
+	fn check(&self, tokenType: TokenType) -> bool {
 		if self.isAtEnd() {
 			return false;
 		}
-		self.peek().tokenType == *tokenType
+		self.peek().tokenType == tokenType
 	}
 	
 	fn advance(&mut self) -> &Token {

@@ -1,5 +1,6 @@
+use crate::literal::Literal;
+use crate::token::Token;
 use std::fmt::Debug;
-use crate::token::{Literal, Token};
 
 pub trait ExpressionVisitor<R> {
 	fn visit(&mut self, expr: &Expression) -> R;
@@ -9,6 +10,7 @@ pub trait ExpressionVisitor<R> {
 pub enum Expression {
 	Assign { name: Token, value: Box<Expression> },
 	Binary { left: Box<Expression>, operator: Token, right: Box<Expression> },
+	Call { callee: Box<Expression>, paren: Token, arguments: Vec<Expression> },
 	Grouping(Box<Expression>),
 	Literal(Literal),
 	Logical { left: Box<Expression>, operator: Token, right: Box<Expression> },

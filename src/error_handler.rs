@@ -23,6 +23,6 @@ pub fn errorToken(token: &Token, message: &str) {
 }
 
 pub fn error(line: usize, location: &str, message: &str) {
-	eprintln!("[line {}] Error ({}): {}", line, location, message);
+	panic!("[line {}] Error ({}): {}", line, location, message);
 	unsafe { ERROR = true }
 }

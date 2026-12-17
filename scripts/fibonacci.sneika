@@ -1,10 +1,14 @@
-vare a = 0;
-vare b = 1;
-vare c;
+fanke fibbo(n) {
+	vare a = 0;
+	vare b = 1;
+	vare c;
 
-fo (vare i = 0; i < 20; i = i + 1) {
-	printe a;
-	c = a;
-	a = b;
-	b = c + b;
+	fo (vare i = 0; i < n; i = i + 1) {
+    	printe a;
+    	c = a;
+    	a = b;
+    	b = c + b;
+    }
 }
+
+fibbo(20);

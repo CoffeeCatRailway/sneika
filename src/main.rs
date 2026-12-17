@@ -9,6 +9,8 @@ mod interpreter;
 mod statement;
 mod environment;
 mod error_handler;
+mod callable;
+mod literal;
 
 use std::{env, fs, io};
 use std::io::Write;

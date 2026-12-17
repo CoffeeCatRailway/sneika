@@ -1,7 +1,8 @@
+use crate::error_handler;
+use crate::literal::Literal;
+use crate::token::{Token, TokenType};
 use std::collections::HashMap;
 use std::sync::LazyLock;
-use crate::error_handler;
-use crate::token::{Literal, Token, TokenType};
 
 static KEYWORDS: LazyLock<HashMap<&'static str, TokenType>> = LazyLock::new(|| HashMap::from([
 	("tru", TokenType::True),
@@ -87,7 +88,7 @@ impl Scanner {
 			'{' => self.addTokenNoLiteral(TokenType::BraceOpen),
 			'}' => self.addTokenNoLiteral(TokenType::BraceClose),
 			';' => self.addTokenNoLiteral(TokenType::Semicolon),
-			// '.' => self.addTokenNoLiteral(TokenType::Dot),
+			'.' => self.addTokenNoLiteral(TokenType::Dot),
 			'+' => self.addTokenNoLiteral(TokenType::Plus),
 			'-' => self.addTokenNoLiteral(TokenType::Minus),
 			'*' => self.addTokenNoLiteral(TokenType::Star),

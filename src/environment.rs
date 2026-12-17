@@ -1,7 +1,8 @@
+use crate::literal::Literal;
+use crate::token::Token;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
-use crate::token::{Literal, Token};
 
 pub struct Environment {
 	enclosing: Option<Rc<RefCell<Environment>>>,

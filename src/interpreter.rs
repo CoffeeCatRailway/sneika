@@ -1,13 +1,15 @@
-use std::cell::RefCell;
-use std::rc::Rc;
 use crate::environment::Environment;
 use crate::error_handler;
 use crate::expression::{Expression, ExpressionVisitor};
+use crate::literal::Literal;
 use crate::statement::{Statement, StatementVisitor};
-use crate::token::{Literal, TokenType};
+use crate::token::TokenType;
+use std::cell::RefCell;
+use std::rc::Rc;
+use crate::callable::Callable;
 
 pub struct Interpreter {
-	env: Rc<RefCell<Environment>>,
+	pub env: Rc<RefCell<Environment>>,
 }
 
 impl Interpreter {
@@ -31,7 +33,7 @@ impl Interpreter {
 		statement.accept(self);
 	}
 	
-	fn executeBlock(&mut self, statements: &Vec<Statement>, environment: Environment) {
+	pub fn executeBlock(&mut self, statements: &Vec<Statement>, environment: Environment) {
 		let previous = self.env.clone();
 		
 		self.env = Rc::new(RefCell::new(environment));
@@ -68,6 +70,34 @@ impl ExpressionVisitor<Literal> for Interpreter {
 					TokenType::LessEqual => Literal::Boolean(left <= right),
 					TokenType::NotEqual => Literal::Boolean(left != right),
 					TokenType::EqualEqual => Literal::Boolean(left == right),
+					_ => Literal::Null,
+				}
+			},
+			Expression::Call { callee, paren, arguments: callArguments } => {
+				let callee = self.evaluate(callee);
+				
+				match callee {
+					Literal::Callable(_) => {}
+					_ => {
+						error_handler::error(paren.line, paren.lexeme.as_str(), "Can only call functions.");
+						return Literal::Null;
+					},
+				}
+				
+				let mut arguments = Vec::new();
+				for argument in callArguments {
+					arguments.push(self.evaluate(argument));
+				}
+				
+				match callee {
+					Literal::Callable(callable) => {
+						if arguments.len() != callable.arity() {
+							error_handler::error(paren.line, paren.lexeme.as_str(), format!("Expected {} arguments but got {}.", callable.arity(), arguments.len()).as_str());
+							return Literal::Null;
+						}
+						
+						callable.call(self, arguments)
+					}
 					_ => Literal::Null,
 				}
 			},
@@ -113,6 +143,10 @@ impl StatementVisitor<()> for Interpreter {
 		match stmt {
 			Statement::Block(statements) => self.executeBlock(statements, Environment::withEnclosing(self.env.clone())),
 			Statement::Expression(expression) => { self.evaluate(expression); },
+			Statement::Function { name, parameters, body } => {
+				let function = Callable::new(stmt.clone());
+				self.env.borrow_mut().define(name.lexeme.clone(), Literal::Callable(Box::new(function)));
+			}
 			Statement::If { condition, thenBranch, elseBranch } => match self.evaluate(condition) {
 				Literal::Boolean(true) => self.execute(thenBranch),
 				Literal::Boolean(false) => if let Some(eb) = elseBranch {

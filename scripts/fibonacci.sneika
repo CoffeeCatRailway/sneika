@@ -11,4 +11,16 @@ fanke fibbo(n) {
     }
 }
 
-fibbo(20);
+//fibbo(20);
+
+fanke fib(n) {
+	ife (n <= 1) {
+		printe n;
+		ritune n;
+	}
+	printe -1;
+	ritune -1;//fib(n - 2) + fib(n - 1);
+}
+
+//printe fib(1);
+fib(1);

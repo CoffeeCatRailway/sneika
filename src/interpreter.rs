@@ -134,7 +134,7 @@ impl StatementVisitor<()> for Interpreter {
 			Statement::Block(statements) => self.executeBlock(statements, Environment::withEnclosing(self.env.clone()))?,
 			Statement::Expression(expression) => { self.evaluate(expression)?; },
 			Statement::Function { name, parameters, body } => {
-				let function = Callable::new(stmt.clone());
+				let function = Callable::new(name.clone(), parameters.clone(), body.clone());
 				self.env.borrow_mut().define(name.lexeme.clone(), Literal::Callable(Box::new(function)));
 			}
 			Statement::If { condition, thenBranch, elseBranch } => match self.evaluate(condition)? {

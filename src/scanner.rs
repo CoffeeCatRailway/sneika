@@ -1,4 +1,4 @@
-use crate::error_handler;
+use crate::SneikaError;
 use crate::literal::Literal;
 use crate::token::{Token, TokenType};
 use std::collections::HashMap;
@@ -51,14 +51,14 @@ impl Scanner {
 		}
 	}
 	
-	pub fn scanTokens(&mut self) -> &Vec<Token> {
+	pub fn scanTokens(&mut self) -> Result<&Vec<Token>, SneikaError> {
 		while !self.isAtEnd() {
 			self.start = self.current;
-			self.scanToken();
+			self.scanToken()?;
 		}
 		
 		self.tokens.push(Token::new(TokenType::EOF, "".to_string(), Literal::Null, self.line));
-		&self.tokens
+		Ok(&self.tokens)
 	}
 	
 	fn isAtEnd(&self) -> bool {
@@ -80,7 +80,7 @@ impl Scanner {
 		self.tokens.push(Token::new(token, text, literal, self.line));
 	}
 	
-	fn scanToken(&mut self) {
+	fn scanToken(&mut self) -> Result<(), SneikaError> {
 		let c = self.advance();
 		match c {
 			'(' => self.addTokenNoLiteral(TokenType::ParenOpen),
@@ -105,11 +105,9 @@ impl Scanner {
 			' ' | '\r' | '\t' => {},
 			'\n' => self.line += 1,
 			
-			'"' => self.string(),
+			'"' => self.string()?,
 			
-			// 'o' => if self.matchChar('r') { self.addTokenNoLiteral(TokenType::Or) },
 			'|' => if self.matchChar('|') { self.addTokenNoLiteral(TokenType::Or) },
-			// 'a' => if self.matchChar('n') { if self.matchChar('d') { self.addTokenNoLiteral(TokenType::And) } },
 			'&' => if self.matchChar('&') { self.addTokenNoLiteral(TokenType::And) },
 			
 			_ => if self.isDigit(c) {
@@ -117,12 +115,13 @@ impl Scanner {
 			} else if self.isAlpha(c) {
 				self.identifier();
 			} else {
-				error_handler::error(self.line, c.to_string().as_str(), "Unexpected character.")
+				return Err(SneikaError::withLocation(self.line, Some(c.to_string().as_str()), "Unexpected chaacter."))
 			},
 		}
+		Ok(())
 	}
 	
-	fn string(&mut self) {
+	fn string(&mut self) -> Result<(), SneikaError> {
 		while self.peek() != '"' && !self.isAtEnd() {
 			if self.peek() == '\n' {
 				self.line += 1;
@@ -131,14 +130,14 @@ impl Scanner {
 		}
 		
 		if self.isAtEnd() {
-			error_handler::error(self.line, "eof", "Unterminated string.");
-			return;
+			return Err(SneikaError::withLocation(self.line, Some("eof"), "Unterminated string."));
 		}
 		
 		self.advance();
 		
 		let text = self.source[(self.start + 1)..(self.current - 1)].to_string();
 		self.addToken(TokenType::String, Literal::String(text));
+		Ok(())
 	}
 	
 	fn number(&mut self) {

@@ -1,5 +1,4 @@
 use crate::environment::Environment;
-use crate::error_handler;
 use crate::expression::{Expression, ExpressionVisitor};
 use crate::literal::Literal;
 use crate::statement::{Statement, StatementVisitor};
@@ -7,6 +6,7 @@ use crate::token::TokenType;
 use std::cell::RefCell;
 use std::rc::Rc;
 use crate::callable::Callable;
+use crate::SneikaError;
 
 pub struct Interpreter {
 	pub env: Rc<RefCell<Environment>>,
@@ -19,45 +19,45 @@ impl Interpreter {
 		}
 	}
 	
-	pub fn interpret(&mut self, statements: &Vec<Statement>) {
+	pub fn interpret(&mut self, statements: &Vec<Statement>) -> Result<(), SneikaError>  {
 		for statement in statements {
-			self.execute(statement);
+			self.execute(statement)?;
 		}
+		Ok(())
 	}
 	
-	fn evaluate(&mut self, expression: &Expression) -> Literal {
-		expression.accept(self).clone()
+	fn evaluate(&mut self, expression: &Expression) -> Result<Literal, SneikaError> {
+		Ok(expression.accept(self)?.clone())
 	}
 	
-	fn execute(&mut self, statement: &Statement) {
-		statement.accept(self);
+	fn execute(&mut self, statement: &Statement) -> Result<(), SneikaError> {
+		statement.accept(self)?;
+		Ok(())
 	}
 	
-	pub fn executeBlock(&mut self, statements: &Vec<Statement>, environment: Environment) {
+	pub fn executeBlock(&mut self, statements: &Vec<Statement>, environment: Environment) -> Result<(), SneikaError> {
 		let previous = self.env.clone();
 		
 		self.env = Rc::new(RefCell::new(environment));
 		for statement in statements {
-			self.execute(statement);
+			self.execute(statement)?;
 		}
 		self.env = previous;
+		Ok(())
 	}
 }
 
 impl ExpressionVisitor<Literal> for Interpreter {
-	fn visit(&mut self, expr: &Expression) -> Literal {
-		match expr {
+	fn visit(&mut self, expr: &Expression) -> Result<Literal, SneikaError> {
+		Ok(match expr {
 			Expression::Assign { name, value } => {
-				let value = self.evaluate(value);
-				match self.env.borrow_mut().assign(name, value.clone()) {
-					Ok(_) => {},
-					Err(e) => error_handler::error(name.line, name.lexeme.as_str(), e.as_str()),
-				}
+				let value = self.evaluate(value)?;
+				self.env.borrow_mut().assign(name, value.clone())?;
 				value
 			},
 			Expression::Binary { left, operator, right } => {
-				let left = self.evaluate(left);
-				let right = self.evaluate(right);
+				let left = self.evaluate(left)?;
+				let right = self.evaluate(right)?;
 				
 				match operator.tokenType {
 					TokenType::Minus => left - right,
@@ -74,102 +74,93 @@ impl ExpressionVisitor<Literal> for Interpreter {
 				}
 			},
 			Expression::Call { callee, paren, arguments: callArguments } => {
-				let callee = self.evaluate(callee);
+				let callee = self.evaluate(callee)?;
 				
 				match callee {
 					Literal::Callable(_) => {}
-					_ => {
-						error_handler::error(paren.line, paren.lexeme.as_str(), "Can only call functions.");
-						return Literal::Null;
-					},
+					_ => return Err(SneikaError::withToken(paren, "Can only call functions.")),
 				}
 				
 				let mut arguments = Vec::new();
 				for argument in callArguments {
-					arguments.push(self.evaluate(argument));
+					arguments.push(self.evaluate(argument)?);
 				}
 				
 				match callee {
 					Literal::Callable(callable) => {
 						if arguments.len() != callable.arity() {
-							error_handler::error(paren.line, paren.lexeme.as_str(), format!("Expected {} arguments but got {}.", callable.arity(), arguments.len()).as_str());
-							return Literal::Null;
+							return Err(SneikaError::withToken(paren, format!("Expected {} arguments but got {}.", callable.arity(), arguments.len()).as_str()));
 						}
 						
-						callable.call(self, arguments)
+						callable.call(self, arguments)?
 					}
 					_ => Literal::Null,
 				}
 			},
-			Expression::Grouping(expression) => self.evaluate(expression),
+			Expression::Grouping(expression) => self.evaluate(expression)?,
 			Expression::Literal(value) => value.clone(),
 			Expression::Logical { left, operator, right } => {
-				let left = self.evaluate(left);
+				let left = self.evaluate(left)?;
 				
 				match left {
 					Literal::Boolean(leftV) => {
 						if operator.tokenType == TokenType::Or {
-							if leftV { return left }
+							if leftV { return Ok(left) }
 						} else {
-							if !leftV { return left }
+							if !leftV { return Ok(left) }
 						}
 					},
 					_ => {},
 				}
 				
-				self.evaluate(right)
+				self.evaluate(right)?
 			},
 			Expression::Unary { operator, right } => {
-				let right = self.evaluate(right);
+				let right = self.evaluate(right)?;
 				match operator.tokenType {
 					TokenType::Minus => -right,
 					TokenType::Not => !right,
 					_ => Literal::Null,
 				}
 			},
-			Expression::Variable(name) => match self.env.borrow().get(name) {
-				Ok(value) => value.clone(),
-				Err(e) => {
-					error_handler::error(name.line, name.lexeme.as_str(), e.as_str());
-					Literal::Null
-				},
-			},
-		}
+			Expression::Variable(name) => self.env.borrow().get(name)?,
+		})
 	}
 }
 
 impl StatementVisitor<()> for Interpreter {
-	fn visit(&mut self, stmt: &Statement) {
+	fn visit(&mut self, stmt: &Statement) -> Result<(), SneikaError> {
 		match stmt {
-			Statement::Block(statements) => self.executeBlock(statements, Environment::withEnclosing(self.env.clone())),
-			Statement::Expression(expression) => { self.evaluate(expression); },
+			Statement::Block(statements) => self.executeBlock(statements, Environment::withEnclosing(self.env.clone()))?,
+			Statement::Expression(expression) => { self.evaluate(expression)?; },
 			Statement::Function { name, parameters, body } => {
 				let function = Callable::new(stmt.clone());
 				self.env.borrow_mut().define(name.lexeme.clone(), Literal::Callable(Box::new(function)));
 			}
-			Statement::If { condition, thenBranch, elseBranch } => match self.evaluate(condition) {
-				Literal::Boolean(true) => self.execute(thenBranch),
+			Statement::If { condition, thenBranch, elseBranch } => match self.evaluate(condition)? {
+				Literal::Boolean(true) => self.execute(thenBranch)?,
 				Literal::Boolean(false) => if let Some(eb) = elseBranch {
-					self.execute(eb)
+					self.execute(eb)?
 				},
 				_ => {},
 			},
 			Statement::Print(expression) => {
-				let value = self.evaluate(expression);
+				let value = self.evaluate(expression)?;
 				println!("{}", value);
 			},
 			Statement::Var { name, value } => {
 				let value = match &*value {
 					Expression::Literal(Literal::Null) => Literal::Null,
-					_ => self.evaluate(value),
+					_ => self.evaluate(value)?,
 				};
 				self.env.borrow_mut().define(name.lexeme.clone(), value);
 			},
 			Statement::While { condition, body } => {
-				while let Literal::Boolean(true) = self.evaluate(condition) {
-					self.execute(body);
+				while let Literal::Boolean(true) = self.evaluate(condition)? {
+					self.execute(body)?;
 				}
 			}
 		}
+		Ok(())
 	}
 }

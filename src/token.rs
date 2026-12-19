@@ -4,8 +4,7 @@ use std::cmp::PartialEq;
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub enum TokenType {
 	// 1 characters
-	ParenOpen,
-	ParenClose, BraceOpen, BraceClose, Semicolon,	// o e { } ;
+	ParenOpen, ParenClose, BraceOpen, BraceClose, Semicolon,	// ( ) { } ;
 	Dot, Plus, Minus, Slash, Star,								// . + - / *
 
 	// 1-2 characters
@@ -15,7 +14,7 @@ pub enum TokenType {
 	Less, LessEqual,											// < <=
 
 	// literals
-	Identifier, String, Number,									// VAR "string" 0.0
+	Identifier, String, Number,									// VAR "string" 0/0.0
 	True, False, Null,											// tru folse
 
 	// keywords

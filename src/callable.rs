@@ -2,6 +2,7 @@ use std::cmp::Ordering;
 use crate::environment::Environment;
 use crate::interpreter::Interpreter;
 use crate::literal::Literal;
+use crate::SneikaError;
 use crate::statement::Statement;
 
 #[derive(Clone, Debug)]
@@ -33,17 +34,17 @@ impl Callable {
 		}
 	}
 	
-	pub fn call(&self, interpreter: &mut Interpreter, arguments: Vec<Literal>) -> Literal {
+	pub fn call(&self, interpreter: &mut Interpreter, arguments: Vec<Literal>) -> Result<Literal, SneikaError> {
 		match &self.declaration {
 			Statement::Function { name, parameters, body } => {
 				let mut env = Environment::withEnclosing(interpreter.env.clone());
 				for i in 0..parameters.len() {
 					env.define(parameters.get(i).unwrap().lexeme.clone(), arguments.get(i).unwrap().clone());
 				}
-				interpreter.executeBlock(&body, env);
-				Literal::Null
+				interpreter.executeBlock(&body, env)?;
+				Ok(Literal::Null)
 			},
-			_ => Literal::Null,
+			_ => Ok(Literal::Null),
 		}
 	}
 }

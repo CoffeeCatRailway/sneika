@@ -3,21 +3,71 @@
 mod token;
 mod scanner;
 mod expression;
-mod ast_printer;
 mod parser;
 mod interpreter;
 mod statement;
 mod environment;
-mod error_handler;
 mod callable;
 mod literal;
 
 use std::{env, fs, io};
+use std::fmt::Display;
 use std::io::Write;
 use std::process::exit;
 use crate::interpreter::Interpreter;
 use crate::parser::Parser;
 use crate::scanner::Scanner;
+use crate::token::{Token, TokenType};
+
+#[derive(Debug)]
+pub struct SneikaError {
+    line: usize,
+    location: Option<String>,
+    message: String,
+}
+
+impl SneikaError {
+    fn withoutLocation(line: usize, message: &str) -> SneikaError {
+        SneikaError {
+            line,
+            location: None,
+            message: String::from(message),
+        }
+    }
+    
+    fn withLocation(line: usize, location: Option<&str>, message: &str) -> SneikaError {
+        SneikaError {
+            line,
+            location: location.map(|s| String::from(s)),
+            message: String::from(message),
+        }
+    }
+    
+    fn withToken(token: &Token, message: &str) -> SneikaError {
+        SneikaError {
+            line: token.line,
+            location: if token.tokenType == TokenType::EOF {
+                Some("eof".to_string())
+            } else {
+                Some(token.lexeme.to_string())
+            },
+            message: String::from(message),
+        }
+    }
+    
+    fn format(&self) -> String {
+        match &self.location {
+            None => format!("[line {}] Error: {}", self.line, self.message),
+            Some(l) => format!("[line {}] Error at {}: {}", self.line, l, self.message),
+        }
+    }
+}
+
+impl Display for SneikaError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "{}", self.format())
+    }
+}
 
 struct Sneika {
     interpreter: Interpreter,
@@ -50,11 +100,7 @@ impl Sneika {
     fn runFile(&mut self, path: &str) -> io::Result<()> {
         println!("Running script: {}", path);
         let content = fs::read_to_string(path)?;
-        self.run(&content);
-        
-        if error_handler::hadError() {
-            exit(65);
-        }
+        self.handleRunError(&content);
         Ok(())
     }
     
@@ -73,23 +119,29 @@ impl Sneika {
                 break;
             }
             
-            self.run(input.trim());
-            error_handler::setError(false);
+            self.handleRunError(input.trim());
         }
         
         Ok(())
     }
     
-    fn run(&mut self, source: &str) {
-        let mut scanner = Scanner::new(source.to_string());
-        let tokens = scanner.scanTokens();
-        let mut parser = Parser::new(tokens.clone());
-        let statements = parser.parse();
-        
-        if error_handler::hadError() {
-            return;
+    fn handleRunError(&mut self, source: &str) {
+        match self.run(source) {
+            Ok(_) => (),
+            Err(error) => {
+                eprintln!("{}", error);
+                exit(1);
+            },
         }
+    }
+    
+    fn run(&mut self, source: &str) -> Result<(), SneikaError> {
+        let mut scanner = Scanner::new(source.to_string());
+        let tokens = scanner.scanTokens()?;
+        let mut parser = Parser::new(tokens.clone());
+        let statements = parser.parse()?;
         
-        self.interpreter.interpret(&statements);
+        self.interpreter.interpret(&statements)?;
+        Ok(())
     }
 }

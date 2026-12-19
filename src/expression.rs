@@ -1,9 +1,10 @@
 use crate::literal::Literal;
 use crate::token::Token;
 use std::fmt::Debug;
+use crate::SneikaError;
 
 pub trait ExpressionVisitor<R> {
-	fn visit(&mut self, expr: &Expression) -> R;
+	fn visit(&mut self, expr: &Expression) -> Result<R, SneikaError>;
 }
 
 #[derive(Debug, Clone)]
@@ -19,7 +20,7 @@ pub enum Expression {
 }
 
 impl Expression {
-	pub fn accept<R>(&self, visitor: &mut impl ExpressionVisitor<R>) -> R {
+	pub fn accept<R>(&self, visitor: &mut impl ExpressionVisitor<R>) -> Result<R, SneikaError> {
 		visitor.visit(self)
 	}
 }

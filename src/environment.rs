@@ -3,6 +3,7 @@ use crate::token::Token;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use crate::SneikaError;
 
 pub struct Environment {
 	enclosing: Option<Rc<RefCell<Environment>>>,
@@ -28,7 +29,7 @@ impl Environment {
 		self.values.insert(name, value);
 	}
 	
-	pub fn get(&self, name: &Token) -> Result<Literal, String> {
+	pub fn get(&self, name: &Token) -> Result<Literal, SneikaError> {
 		if self.values.contains_key(&name.lexeme) {
 			return Ok(self.values.get(&name.lexeme).unwrap().clone());
 		}
@@ -37,10 +38,10 @@ impl Environment {
 			return enclosing.borrow().get(name);
 		}
 		
-		Err(format!("Undefined variable '{}'", name.lexeme))
+		Err(SneikaError::withToken(name, format!("Undefined variable '{}'", name.lexeme).as_str()))
 	}
 	
-	pub fn assign(&mut self, name: &Token, value: Literal) -> Result<(), String> {
+	pub fn assign(&mut self, name: &Token, value: Literal) -> Result<(), SneikaError> {
 		if self.values.contains_key(&name.lexeme) {
 			self.values.insert(name.lexeme.clone(), value);
 			return Ok(());
@@ -50,6 +51,6 @@ impl Environment {
 			return enclosing.borrow_mut().assign(name, value);
 		}
 		
-		Err(format!("Undefined variable '{}'", name.lexeme))
+		Err(SneikaError::withToken(name, format!("Undefined variable '{}'", name.lexeme).as_str()))
 	}
 }

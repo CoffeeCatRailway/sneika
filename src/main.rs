@@ -27,7 +27,7 @@ pub struct SneikaError {
 }
 
 impl SneikaError {
-    fn withoutLocation(line: usize, message: &str) -> SneikaError {
+    fn noLocation(line: usize, message: &str) -> SneikaError {
         SneikaError {
             line,
             location: None,

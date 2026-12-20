@@ -20,7 +20,7 @@ impl Display for Literal {
 			Literal::Float(fl) => write!(f, "{}", fl),
 			Literal::Boolean(b) => write!(f, "{}", b),
 			Literal::Null => write!(f, "nale"),
-			Literal::Callable(c) => write!(f, "{:?}", c),
+			Literal::Callable(c) => write!(f, "{}", c),
 		}
 	}
 }

@@ -1,4 +1,5 @@
 use std::cmp::Ordering;
+use std::fmt::Display;
 use crate::environment::Environment;
 use crate::interpreter::Interpreter;
 use crate::literal::Literal;
@@ -9,6 +10,14 @@ use crate::token::Token;
 #[derive(Clone, Debug)]
 pub enum Callable {
 	Function { name: Token, parameters: Vec<Token>, body: Vec<Statement> },
+}
+
+impl Display for Callable {
+	fn fmt(&self, fmt: &mut std::fmt::Formatter) -> Result<(), std::fmt::Error> {
+		match self {
+			Callable::Function { name, .. } => write!(fmt, "<fanke {}>", name.lexeme),
+		}
+	}
 }
 
 impl PartialEq for Callable {

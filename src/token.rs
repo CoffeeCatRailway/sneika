@@ -28,7 +28,7 @@ pub enum TokenType {
 	EOF,
 }
 
-#[derive(Debug, Clone)]
+#[derive(Debug, Clone, PartialEq)]
 pub struct Token {
 	pub tokenType: TokenType,
 	pub lexeme: String,

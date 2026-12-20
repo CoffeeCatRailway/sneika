@@ -11,7 +11,8 @@ fanke fibbo(n) {
     }
 }
 
-//fibbo(20);
+fibbo(10);
+printe "";
 
 fanke fib(n) {
 	ife (n <= 1) {

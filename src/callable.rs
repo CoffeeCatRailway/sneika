@@ -7,15 +7,16 @@ use crate::statement::Statement;
 use crate::token::Token;
 
 #[derive(Clone, Debug)]
-pub struct Callable {
-	name: Token,
-	parameters: Vec<Token>,
-	body: Vec<Statement>,
+pub enum Callable {
+	Function { name: Token, parameters: Vec<Token>, body: Vec<Statement> },
 }
 
 impl PartialEq for Callable {
-	fn eq(&self, _: &Self) -> bool {
-		false
+	fn eq(&self, other: &Self) -> bool {
+		match (self, other) {
+			(Callable::Function { name: nameA, .. }, Callable::Function { name: nameB, ..}) => nameA == nameB,
+			_ => false,
+		}
 	}
 }
 
@@ -26,24 +27,22 @@ impl PartialOrd for Callable {
 }
 
 impl Callable {
-	pub fn new(name: Token, parameters: Vec<Token>, body: Vec<Statement>) -> Callable {
-		Callable {
-			name,
-			parameters,
-			body,
-		}
-	}
-	
 	pub fn arity(&self) -> usize {
-		self.parameters.len()
+		match self {
+			Callable::Function { parameters, .. } => parameters.len(),
+		}
 	}
 	
 	pub fn call(&self, interpreter: &mut Interpreter, arguments: Vec<Literal>) -> Result<Literal, SneikaError> {
-		let mut env = Environment::withEnclosing(interpreter.env.clone());
-		for i in 0..self.parameters.len() {
-			env.define(self.parameters.get(i).unwrap().lexeme.clone(), arguments.get(i).unwrap().clone());
+		match self {
+			Callable::Function { parameters, body, .. } => {
+				let mut env = Environment::withEnclosing(interpreter.env.clone());
+				for i in 0..parameters.len() {
+					env.define(parameters.get(i).unwrap().lexeme.clone(), arguments.get(i).unwrap().clone());
+				}
+				interpreter.executeBlock(&body, env)?;
+			}
 		}
-		interpreter.executeBlock(&self.body, env)?;
 		Ok(Literal::Null)
 	}
 }

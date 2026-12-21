@@ -1,8 +1,6 @@
-use crate::expression::Expression;
-use crate::literal::Literal;
 use crate::SneikaError;
-use crate::statement::Statement;
-use crate::token::{Token, TokenType};
+use crate::literal::Literal;
+use crate::token::{Expression, Statement, Token, TokenType};
 
 pub struct Parser {
 	tokens: Vec<Token>,

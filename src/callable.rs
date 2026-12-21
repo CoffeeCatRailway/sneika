@@ -1,11 +1,10 @@
-use std::cmp::Ordering;
-use std::fmt::Display;
+use crate::SneikaError;
 use crate::environment::Environment;
 use crate::interpreter::Interpreter;
 use crate::literal::Literal;
-use crate::SneikaError;
-use crate::statement::Statement;
-use crate::token::Token;
+use crate::token::{Statement, Token};
+use std::cmp::Ordering;
+use std::fmt::Display;
 
 #[derive(Clone, Debug)]
 pub enum Callable {
@@ -24,7 +23,7 @@ impl PartialEq for Callable {
 	fn eq(&self, other: &Self) -> bool {
 		match (self, other) {
 			(Callable::Function { name: nameA, .. }, Callable::Function { name: nameB, ..}) => nameA == nameB,
-			_ => false,
+			// _ => false,
 		}
 	}
 }

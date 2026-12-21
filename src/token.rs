@@ -46,3 +46,26 @@ impl Token {
 		}
 	}
 }
+
+#[derive(Debug, Clone)]
+pub enum Expression {
+	Assign { name: Token, value: Box<Expression> },
+	Binary { left: Box<Expression>, operator: Token, right: Box<Expression> },
+	Call { callee: Box<Expression>, paren: Token, arguments: Vec<Expression> },
+	Grouping(Box<Expression>),
+	Literal(Literal),
+	Logical { left: Box<Expression>, operator: Token, right: Box<Expression> },
+	Unary { operator: Token, right: Box<Expression> },
+	Variable(Token),
+}
+
+#[derive(Debug, Clone)]
+pub enum Statement {
+	Block(Vec<Statement>),
+	Expression(Box<Expression>),
+	Function { name: Token, parameters: Vec<Token>, body: Vec<Statement> },
+	If { condition: Expression, thenBranch: Box<Statement>, elseBranch: Option<Box<Statement>> },
+	Print(Expression),
+	Var { name: Token, value: Expression },
+	While { condition: Expression, body: Box<Statement> },
+}

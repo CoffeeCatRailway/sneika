@@ -2,10 +2,8 @@
 
 mod token;
 mod scanner;
-mod expression;
 mod parser;
 mod interpreter;
-mod statement;
 mod environment;
 mod callable;
 mod literal;

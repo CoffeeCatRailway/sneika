@@ -1,12 +1,10 @@
+use crate::SneikaError;
+use crate::callable::Callable;
 use crate::environment::Environment;
-use crate::expression::{Expression, ExpressionVisitor};
 use crate::literal::Literal;
-use crate::statement::{Statement, StatementVisitor};
-use crate::token::TokenType;
+use crate::token::{Expression, Statement, TokenType};
 use std::cell::RefCell;
 use std::rc::Rc;
-use crate::callable::Callable;
-use crate::SneikaError;
 
 pub struct Interpreter {
 	pub env: Rc<RefCell<Environment>>,
@@ -27,29 +25,7 @@ impl Interpreter {
 	}
 	
 	fn evaluate(&mut self, expression: &Expression) -> Result<Literal, SneikaError> {
-		Ok(expression.accept(self)?.clone())
-	}
-	
-	fn execute(&mut self, statement: &Statement) -> Result<(), SneikaError> {
-		statement.accept(self)?;
-		Ok(())
-	}
-	
-	pub fn executeBlock(&mut self, statements: &Vec<Statement>, environment: Environment) -> Result<(), SneikaError> {
-		let previous = self.env.clone();
-		
-		self.env = Rc::new(RefCell::new(environment));
-		for statement in statements {
-			self.execute(statement)?;
-		}
-		self.env = previous;
-		Ok(())
-	}
-}
-
-impl ExpressionVisitor<Literal> for Interpreter {
-	fn visit(&mut self, expr: &Expression) -> Result<Literal, SneikaError> {
-		Ok(match expr {
+		Ok(match expression {
 			Expression::Assign { name, value } => {
 				let value = self.evaluate(value)?;
 				self.env.borrow_mut().assign(name, value.clone())?;
@@ -126,21 +102,21 @@ impl ExpressionVisitor<Literal> for Interpreter {
 			Expression::Variable(name) => self.env.borrow().get(name)?,
 		})
 	}
-}
-
-impl StatementVisitor<()> for Interpreter {
-	fn visit(&mut self, stmt: &Statement) -> Result<(), SneikaError> {
-		match stmt {
-			Statement::Block(statements) => self.executeBlock(statements, Environment::withEnclosing(self.env.clone()))?,
+	
+	fn execute(&mut self, statement: &Statement) -> Result<Option<Literal>, SneikaError> {
+		match statement {
+			Statement::Block(statements) => {
+				self.executeBlock(statements, Environment::withEnclosing(self.env.clone()))?;
+			},
 			Statement::Expression(expression) => { self.evaluate(expression)?; },
 			Statement::Function { name, parameters, body } => {
 				let function = Callable::Function { name: name.clone(), parameters: parameters.clone(), body: body.clone() };
 				self.env.borrow_mut().define(name.lexeme.clone(), Literal::Callable(Box::new(function)));
-			}
+			},
 			Statement::If { condition, thenBranch, elseBranch } => match self.evaluate(condition)? {
-				Literal::Boolean(true) => self.execute(thenBranch)?,
+				Literal::Boolean(true) => { self.execute(thenBranch)?; },
 				Literal::Boolean(false) => if let Some(eb) = elseBranch {
-					self.execute(eb)?
+					self.execute(eb)?;
 				},
 				_ => {},
 			},
@@ -161,6 +137,18 @@ impl StatementVisitor<()> for Interpreter {
 				}
 			}
 		}
-		Ok(())
+		Ok(None)
+	}
+	
+	pub fn executeBlock(&mut self, statements: &Vec<Statement>, environment: Environment) -> Result<Option<Literal>, SneikaError> {
+		let previous = self.env.clone();
+		
+		self.env = Rc::new(RefCell::new(environment));
+		for statement in statements {
+			if let Some(ret) = self.execute(statement)? {
+			}
+		}
+		self.env = previous;
+		Ok(None)
 	}
 }

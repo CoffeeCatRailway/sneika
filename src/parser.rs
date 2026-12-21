@@ -68,6 +68,9 @@ impl Parser {
 		if self.matchToken(&[TokenType::Print]) {
 			return self.printStatement();
 		}
+		if self.matchToken(&[TokenType::Return]) {
+			return self.returnStatement();
+		}
 		if self.matchToken(&[TokenType::While]) {
 			return self.whileStatement();
 		}
@@ -146,6 +149,17 @@ impl Parser {
 		
 		self.consume(TokenType::Semicolon, "Expected ';' after print.")?;
 		Ok(Statement::Print(expr))
+	}
+	
+	fn returnStatement(&mut self) -> Result<Statement, SneikaError> {
+		let keyword = self.previous().clone();
+		let value = if !self.check(TokenType::Semicolon) {
+			Some(self.expression()?)
+		} else {
+			None
+		};
+		self.consume(TokenType::Semicolon, "Expected ';' after return value.")?;
+		Ok(Statement::Return { keyword, value })
 	}
 	
 	fn varDeclaration(&mut self) -> Result<Statement, SneikaError> {

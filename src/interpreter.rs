@@ -19,7 +19,10 @@ impl Interpreter {
 	
 	pub fn interpret(&mut self, statements: &Vec<Statement>) -> Result<(), SneikaError>  {
 		for statement in statements {
-			self.execute(statement)?;
+			// println!("interpret > {:?}", statement);
+			if let Some(_) = self.execute(statement)? {
+				break;
+			}
 		}
 		Ok(())
 	}
@@ -106,6 +109,7 @@ impl Interpreter {
 	fn execute(&mut self, statement: &Statement) -> Result<Option<Literal>, SneikaError> {
 		match statement {
 			Statement::Block(statements) => {
+				// println!("block > {:?}", statement);
 				self.executeBlock(statements, Environment::withEnclosing(self.env.clone()))?;
 			},
 			Statement::Expression(expression) => { self.evaluate(expression)?; },
@@ -123,6 +127,13 @@ impl Interpreter {
 			Statement::Print(expression) => {
 				let value = self.evaluate(expression)?;
 				println!("{}", value);
+			},
+			Statement::Return { value, .. } => {
+				let value = match value {
+					Some(value) => Some(self.evaluate(value)?),
+					None => None,
+				};
+				return Ok(value)
 			},
 			Statement::Var { name, value } => {
 				let value = match &*value {
@@ -144,9 +155,17 @@ impl Interpreter {
 		let previous = self.env.clone();
 		
 		self.env = Rc::new(RefCell::new(environment));
+		let mut i = 0;
+		// println!("executeBlock > {:?}", statements);
 		for statement in statements {
+			println!("executeBlock > {:?}", statement);
+			println!("> {}", i);
 			if let Some(ret) = self.execute(statement)? {
+				self.env = previous;
+				// println!("executeBlock return > {:?}", ret);
+				return Ok(Some(ret));
 			}
+			i += 1;
 		}
 		self.env = previous;
 		Ok(None)

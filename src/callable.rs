@@ -48,7 +48,9 @@ impl Callable {
 				for i in 0..parameters.len() {
 					env.define(parameters.get(i).unwrap().lexeme.clone(), arguments.get(i).unwrap().clone());
 				}
-				interpreter.executeBlock(&body, env)?;
+				if let Some(ret) = interpreter.executeBlock(&body, env)? {
+					return Ok(ret);
+				}
 			}
 		}
 		Ok(Literal::Null)

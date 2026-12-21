@@ -66,6 +66,7 @@ pub enum Statement {
 	Function { name: Token, parameters: Vec<Token>, body: Vec<Statement> },
 	If { condition: Expression, thenBranch: Box<Statement>, elseBranch: Option<Box<Statement>> },
 	Print(Expression),
+	Return { keyword: Token, value: Option<Expression> },
 	Var { name: Token, value: Expression },
 	While { condition: Expression, body: Box<Statement> },
 }

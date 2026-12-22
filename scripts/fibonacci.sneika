@@ -1,26 +1,13 @@
-//fanke fibbo(n) {
-//	vare a = 0;
-//	vare b = 1;
-//	vare c;
-//
-//	fo (vare i = 0; i < n; i = i + 1) {
-//    	printe a;
-//    	c = a;
-//    	a = b;
-//    	b = c + b;
-//    }
-//}
-//
-//fibbo(10);
-//printe "";
-
 fanke fib(n) {
 	ife (n <= 1) {
-		printe n;
 		ritune n;
 	}
-	printe -1;
-	ritune -1;//fib(n - 2) + fib(n - 1);
+	ritune fib(n - 2) + fib(n - 1);
 }
 
-printe fib(1);
+fo (vare i = 0; i < 20; i = i + 1) printe fib(i);
+
+//vare bloke = {
+//    ritune 1;
+//}
+//printe bloke;

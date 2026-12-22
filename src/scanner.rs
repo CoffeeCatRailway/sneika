@@ -1,7 +1,8 @@
-use crate::SneikaError;
+use crate::error::{Result, SneikaError};
 use crate::literal::Literal;
 use crate::token::{Token, TokenType};
 use std::collections::HashMap;
+use std::rc::Rc;
 use std::sync::LazyLock;
 
 static KEYWORDS: LazyLock<HashMap<&'static str, TokenType>> = LazyLock::new(|| HashMap::from([
@@ -51,13 +52,13 @@ impl Scanner {
 		}
 	}
 	
-	pub fn scanTokens(&mut self) -> Result<&Vec<Token>, SneikaError> {
+	pub fn scanTokens(&mut self) -> Result<&Vec<Token>> {
 		while !self.isAtEnd() {
 			self.start = self.current;
 			self.scanToken()?;
 		}
 		
-		self.tokens.push(Token::new(TokenType::EOF, "".to_string(), Literal::Null, self.line));
+		self.tokens.push(Token::new(TokenType::EOF, "".to_string(), Rc::new(Literal::Null), self.line));
 		Ok(&self.tokens)
 	}
 	
@@ -77,10 +78,10 @@ impl Scanner {
 	
 	fn addToken(&mut self, token: TokenType, literal: Literal) {
 		let text = self.source[self.start..self.current].to_string();
-		self.tokens.push(Token::new(token, text, literal, self.line));
+		self.tokens.push(Token::new(token, text, Rc::new(literal), self.line));
 	}
 	
-	fn scanToken(&mut self) -> Result<(), SneikaError> {
+	fn scanToken(&mut self) -> Result<()> {
 		let c = self.advance();
 		match c {
 			'(' => self.addTokenNoLiteral(TokenType::ParenOpen),
@@ -115,13 +116,13 @@ impl Scanner {
 			} else if self.isAlpha(c) {
 				self.identifier();
 			} else {
-				return Err(SneikaError::withLocation(self.line, Some(c.to_string().as_str()), "Unexpected chaacter."))
+				return Err(SneikaError::Scanner(self.line, format!("Unexpected character '{}'.", c)))
 			},
 		}
 		Ok(())
 	}
 	
-	fn string(&mut self) -> Result<(), SneikaError> {
+	fn string(&mut self) -> Result<()> {
 		while self.peek() != '"' && !self.isAtEnd() {
 			if self.peek() == '\n' {
 				self.line += 1;
@@ -130,7 +131,7 @@ impl Scanner {
 		}
 		
 		if self.isAtEnd() {
-			return Err(SneikaError::withLocation(self.line, Some("eof"), "Unterminated string."));
+			return Err(SneikaError::Scanner(self.line, "Unterminated string.".to_string()));
 		}
 		
 		self.advance();

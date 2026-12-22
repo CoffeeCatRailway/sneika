@@ -7,65 +7,16 @@ mod interpreter;
 mod environment;
 mod callable;
 mod literal;
+mod error;
 
-use std::{env, fs, io};
-use std::fmt::Display;
-use std::io::Write;
-use std::process::exit;
 use crate::interpreter::Interpreter;
 use crate::parser::Parser;
 use crate::scanner::Scanner;
-use crate::token::{Token, TokenType};
-
-#[derive(Debug)]
-pub struct SneikaError {
-    line: usize,
-    location: Option<String>,
-    message: String,
-}
-
-impl SneikaError {
-    fn noLocation(line: usize, message: &str) -> SneikaError {
-        SneikaError {
-            line,
-            location: None,
-            message: String::from(message),
-        }
-    }
-    
-    fn withLocation(line: usize, location: Option<&str>, message: &str) -> SneikaError {
-        SneikaError {
-            line,
-            location: location.map(|s| String::from(s)),
-            message: String::from(message),
-        }
-    }
-    
-    fn withToken(token: &Token, message: &str) -> SneikaError {
-        SneikaError {
-            line: token.line,
-            location: if token.tokenType == TokenType::EOF {
-                Some("eof".to_string())
-            } else {
-                Some(token.lexeme.to_string())
-            },
-            message: String::from(message),
-        }
-    }
-    
-    fn format(&self) -> String {
-        match &self.location {
-            None => format!("[line {}] Error: {}", self.line, self.message),
-            Some(l) => format!("[line {}] Error at {}: {}", self.line, l, self.message),
-        }
-    }
-}
-
-impl Display for SneikaError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "{}", self.format())
-    }
-}
+use error::SneikaError;
+use std::fmt::Display;
+use std::io::Write;
+use std::process::exit;
+use std::{env, fs, io};
 
 struct Sneika {
     interpreter: Interpreter,

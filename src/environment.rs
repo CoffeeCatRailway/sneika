@@ -1,13 +1,12 @@
+use crate::error::{Result, SneikaError};
 use crate::literal::Literal;
-use crate::token::Token;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
-use crate::SneikaError;
 
 pub struct Environment {
-	enclosing: Option<Rc<RefCell<Environment>>>,
-	values: HashMap<String, Literal>,
+    enclosing: Option<Rc<RefCell<Environment>>>,
+	values: HashMap<String, Rc<Literal>>,
 }
 
 impl Environment {
@@ -25,32 +24,28 @@ impl Environment {
 		}
 	}
 	
-	pub fn define(&mut self, name: String, value: Literal) {
-		self.values.insert(name, value);
+	pub fn define(&mut self, name: &str, value: Rc<Literal>) {
+		self.values.insert(name.to_owned(), value);
 	}
 	
-	pub fn get(&self, name: &Token) -> Result<Literal, SneikaError> {
-		if self.values.contains_key(&name.lexeme) {
-			return Ok(self.values.get(&name.lexeme).unwrap().clone());
-		}
-		
-		if let Some(enclosing) = &self.enclosing {
+	pub fn get(&self, name: &str) -> Result<Rc<Literal>> {
+		if self.values.contains_key(name) {
+			Ok(self.values.get(name).unwrap().clone())
+		} else if let Some(enclosing) = &self.enclosing {
 			return enclosing.borrow().get(name);
+		} else {
+			Err(SneikaError::Environment(format!("Undefined variable '{}'", name)))
 		}
-		
-		Err(SneikaError::withToken(name, format!("Undefined variable '{}'", name.lexeme).as_str()))
 	}
 	
-	pub fn assign(&mut self, name: &Token, value: Literal) -> Result<(), SneikaError> {
-		if self.values.contains_key(&name.lexeme) {
-			self.values.insert(name.lexeme.clone(), value);
-			return Ok(());
-		}
-		
-		if let Some(enclosing) = &mut self.enclosing {
+	pub fn assign(&mut self, name: &str, value: Rc<Literal>) -> Result<()> {
+		if self.values.contains_key(name) {
+			self.values.insert(name.to_owned(), value);
+			Ok(())
+		} else if let Some(enclosing) = &mut self.enclosing {
 			return enclosing.borrow_mut().assign(name, value);
+		} else {
+			Err(SneikaError::Environment(format!("Can't assign to undefined variable '{}'", name)))
 		}
-		
-		Err(SneikaError::withToken(name, format!("Undefined variable '{}'", name.lexeme).as_str()))
 	}
 }

@@ -1,6 +1,7 @@
-use crate::SneikaError;
+use crate::error::{Result, SneikaError};
 use crate::literal::Literal;
 use crate::token::{Expression, Statement, Token, TokenType};
+use std::rc::Rc;
 
 pub struct Parser {
 	tokens: Vec<Token>,
@@ -15,7 +16,7 @@ impl Parser {
 		}
     }
 	
-	pub fn parse(&mut self) -> Result<Vec<Statement>, SneikaError> {
+	pub fn parse(&mut self) -> Result<Vec<Statement>> {
 		let mut statements = Vec::new();
 		while !self.isAtEnd() {
 			if let Some(statement) = self.declaration()? {
@@ -25,11 +26,11 @@ impl Parser {
 		Ok(statements)
 	}
 	
-	fn expression(&mut self) -> Result<Expression, SneikaError> {
+	fn expression(&mut self) -> Result<Expression> {
 		self.assignment()
 	}
 	
-	fn declaration(&mut self) -> Result<Option<Statement>, SneikaError> {
+	fn declaration(&mut self) -> Result<Option<Statement>> {
 		if self.matchToken(&[TokenType::Func]) {
 			return match self.function() {
 				Ok(statement) => Ok(Some(statement)),
@@ -58,7 +59,7 @@ impl Parser {
 		}
 	}
 	
-	fn statement(&mut self) -> Result<Statement, SneikaError> {
+	fn statement(&mut self) -> Result<Statement> {
 		if self.matchToken(&[TokenType::For]) {
 			return self.forStatement();
 		}
@@ -75,16 +76,13 @@ impl Parser {
 			return self.whileStatement();
 		}
 		if self.matchToken(&[TokenType::BraceOpen]) {
-			return match self.block() {
-				Ok(v) => Ok(Statement::Block(v)),
-				Err(e) => Err(e),
-			};
+			return self.block();
 		}
 		
 		self.expressionStatement()
 	}
 	
-	fn forStatement(&mut self) -> Result<Statement, SneikaError> {
+	fn forStatement(&mut self) -> Result<Statement> {
 		self.consume(TokenType::ParenOpen, "Expected '(' after for.")?;
 		
 		let initializer = if self.matchToken(&[TokenType::Semicolon]) {
@@ -112,24 +110,24 @@ impl Parser {
 		let mut body = self.statement()?;
 		
 		if let Some(increment) = increment {
-			body = Statement::Block(vec![body, Statement::Expression(Box::new(increment))]);
+			body = Statement::Block(Rc::new(vec![body, Statement::Expression(Box::new(increment))]));
 		}
 		
 		if let None = condition {
-			condition = Some(Expression::Literal(Literal::Boolean(true)));
+			condition = Some(Expression::Literal(Rc::new(Literal::Boolean(true))));
 		}
 		if let Some(condition) = condition {
 			body = Statement::While { condition, body: Box::new(body) };
 		}
 		
 		if let Some(initializer) = initializer {
-			body = Statement::Block(vec![initializer, body]);
+			body = Statement::Block(Rc::new(vec![initializer, body]));
 		}
 		
 		Ok(body)
 	}
 	
-	fn ifStatement(&mut self) -> Result<Statement, SneikaError> {
+	fn ifStatement(&mut self) -> Result<Statement> {
 		self.consume(TokenType::ParenOpen, "Expected '(' after if.")?;
 		let condition = self.expression()?;
 		self.consume(TokenType::ParenClose, "Expected ')' after if condition.")?;
@@ -144,14 +142,14 @@ impl Parser {
 		Ok(Statement::If { condition, thenBranch, elseBranch })
 	}
 	
-	fn printStatement(&mut self) -> Result<Statement, SneikaError> {
+	fn printStatement(&mut self) -> Result<Statement> {
 		let expr = self.expression()?;
 		
 		self.consume(TokenType::Semicolon, "Expected ';' after print.")?;
 		Ok(Statement::Print(expr))
 	}
 	
-	fn returnStatement(&mut self) -> Result<Statement, SneikaError> {
+	fn returnStatement(&mut self) -> Result<Statement> {
 		let keyword = self.previous().clone();
 		let value = if !self.check(TokenType::Semicolon) {
 			Some(self.expression()?)
@@ -162,20 +160,20 @@ impl Parser {
 		Ok(Statement::Return { keyword, value })
 	}
 	
-	fn varDeclaration(&mut self) -> Result<Statement, SneikaError> {
+	fn varDeclaration(&mut self) -> Result<Statement> {
 		let name = self.consume(TokenType::Identifier, "Expected variable name.")?.clone();
 		
 		let initializer = if self.matchToken(&[TokenType::Equal]) {
-			self.expression()?
+			Some(self.expression()?)
 		} else {
-			Expression::Literal(Literal::Null)
+			None
 		};
 		
 		self.consume(TokenType::Semicolon, "Expected ';' after variable declaration.")?;
 		Ok(Statement::Var { name, value: initializer })
 	}
 	
-	fn whileStatement(&mut self) -> Result<Statement, SneikaError> {
+	fn whileStatement(&mut self) -> Result<Statement> {
 		self.consume(TokenType::ParenOpen, "Expected '(' after while.")?;
 		let condition = self.expression()?;
 		self.consume(TokenType::ParenClose, "Expected ')' after while condition.")?;
@@ -184,13 +182,13 @@ impl Parser {
 		Ok(Statement::While { condition, body })
 	}
 	
-	fn expressionStatement(&mut self) -> Result<Statement, SneikaError>  {
+	fn expressionStatement(&mut self) -> Result<Statement>  {
 		let expr = self.expression()?;
 		self.consume(TokenType::Semicolon, "Expected ';' after expression.")?;
 		Ok(Statement::Expression(Box::new(expr)))
 	}
 	
-	fn function(&mut self) -> Result<Statement, SneikaError> {
+	fn function(&mut self) -> Result<Statement> {
 		let name = self.consume(TokenType::Identifier, "Expected function name.")?.clone();
 		
 		self.consume(TokenType::ParenOpen, "Expected '(' after function.")?;
@@ -198,9 +196,9 @@ impl Parser {
 		if !self.check(TokenType::ParenClose) {
 			loop {
 				if parameters.len() >= 255 {
-					return Err(SneikaError::withToken(self.peek(), "Too many parameters, maximum 255."));
+					return Err(SneikaError::Parser(self.peek().line, "Max function parameters is 255.".to_string()));
 				}
-				parameters.push(self.consume(TokenType::Identifier, "Expected parameter name.")?.clone());
+				parameters.push(self.consume(TokenType::Identifier, "Expected parameter name.")?.lexeme.clone());
 				
 				if !self.matchToken(&[TokenType::Dot]) {
 					break;
@@ -210,11 +208,15 @@ impl Parser {
 		self.consume(TokenType::ParenClose, "Expected ')' after parameters.")?;
 		
 		self.consume(TokenType::BraceOpen, "Expected '{' before function body.")?;
-		let body = self.block()?;
-		Ok(Statement::Function { name: name.clone(), parameters, body })
+		let body = if let Statement::Block(statements) = self.block()? {
+			statements
+		} else {
+			return Err(SneikaError::Parser(self.peek().line, "Expected function body.".to_string()));
+		};
+		Ok(Statement::Function { name: name.clone(), parameters: Rc::new(parameters), body })
 	}
 	
-	fn block(&mut self) -> Result<Vec<Statement>, SneikaError> {
+	fn block(&mut self) -> Result<Statement> {
 		let mut statements = Vec::new();
 		
 		while !self.check(TokenType::BraceClose) && !self.isAtEnd() {
@@ -224,10 +226,10 @@ impl Parser {
 		}
 		
 		self.consume(TokenType::BraceClose, "Expected '}' after block.")?;
-		Ok(statements)
+		Ok(Statement::Block(Rc::new(statements)))
 	}
 	
-	fn assignment(&mut self) -> Result<Expression, SneikaError> {
+	fn assignment(&mut self) -> Result<Expression> {
 		let expr = self.or()?;
 		
 		if self.matchToken(&[TokenType::Equal]) {
@@ -237,14 +239,14 @@ impl Parser {
 			return if let Expression::Variable(name) = expr {
 				Ok(Expression::Assign { name, value: Box::new(value) })
 			} else {
-				Err(SneikaError::withToken(&equals, "Invalid assignment target."))
+				Err(SneikaError::Parser(equals.line, format!("Invalid assignment target '{}'.", equals.lexeme)))
 			}
 		}
 		
 		Ok(expr)
 	}
 	
-	fn or(&mut self) -> Result<Expression, SneikaError> {
+	fn or(&mut self) -> Result<Expression> {
 		let mut expr = self.and()?;
 		
 		while self.matchToken(&[TokenType::Or]) {
@@ -256,7 +258,7 @@ impl Parser {
 		Ok(expr)
 	}
 	
-	fn and(&mut self) -> Result<Expression, SneikaError> {
+	fn and(&mut self) -> Result<Expression> {
 		let mut expr = self.equality()?;
 		
 		while self.matchToken(&[TokenType::And]) {
@@ -268,7 +270,7 @@ impl Parser {
 		Ok(expr)
 	}
 	
-	fn equality(&mut self) -> Result<Expression, SneikaError> {
+	fn equality(&mut self) -> Result<Expression> {
 		let mut expr = self.comparison()?;
 		
 		while self.matchToken(&[TokenType::NotEqual, TokenType::EqualEqual]) {
@@ -280,7 +282,7 @@ impl Parser {
 		Ok(expr)
 	}
 	
-	fn comparison(&mut self) -> Result<Expression, SneikaError> {
+	fn comparison(&mut self) -> Result<Expression> {
 		let mut expr = self.term()?;
 		
 		while self.matchToken(&[TokenType::Greater, TokenType::GreaterEqual, TokenType::Less, TokenType::LessEqual]) {
@@ -292,7 +294,7 @@ impl Parser {
 		Ok(expr)
 	}
 	
-	fn term(&mut self) -> Result<Expression, SneikaError> {
+	fn term(&mut self) -> Result<Expression> {
 		let mut expr = self.factor()?;
 		
 		while self.matchToken(&[TokenType::Minus, TokenType::Plus]) {
@@ -304,7 +306,7 @@ impl Parser {
 		Ok(expr)
 	}
 	
-	fn factor(&mut self) -> Result<Expression, SneikaError> {
+	fn factor(&mut self) -> Result<Expression> {
 		let mut expr = self.unary()?;
 		
 		while self.matchToken(&[TokenType::Slash, TokenType::Star]) {
@@ -316,7 +318,7 @@ impl Parser {
 		Ok(expr)
 	}
 	
-	fn unary(&mut self) -> Result<Expression, SneikaError> {
+	fn unary(&mut self) -> Result<Expression> {
 		while self.matchToken(&[TokenType::Not, TokenType::Minus]) {
 			let operator = self.previous().clone();
 			let right = self.unary()?;
@@ -326,7 +328,7 @@ impl Parser {
 		self.call()
 	}
 	
-	fn call(&mut self) -> Result<Expression, SneikaError> {
+	fn call(&mut self) -> Result<Expression> {
 		let mut expr = self.primary()?;
 		
 		loop {
@@ -340,28 +342,24 @@ impl Parser {
 		Ok(expr)
 	}
 	
-	fn finishCall(&mut self, callee: Expression) -> Result<Expression, SneikaError> {
+	fn finishCall(&mut self, callee: Expression) -> Result<Expression> {
 		let mut arguments = Vec::new();
 		if !self.check(TokenType::ParenClose) {
 			loop {
-				if arguments.len() >= 255 {
-					return Err(SneikaError::withToken(self.peek(), "Too many arguments, maximum 255."));
-				}
 				arguments.push(self.expression()?);
-				
 				if !self.matchToken(&[TokenType::Dot]) {
 					break;
 				}
 			}
 		}
 		let paren = self.consume(TokenType::ParenClose, "Expected ')' after arguments.")?;
-		Ok(Expression::Call { callee: Box::new(callee), paren: paren.clone(), arguments })
+		Ok(Expression::Call { callee: Box::new(callee), paren: paren.clone(), arguments: Rc::new(arguments) })
 	}
 	
-	fn primary(&mut self) -> Result<Expression, SneikaError> {
-		if self.matchToken(&[TokenType::False]) { return Ok(Expression::Literal(Literal::Boolean(false))); }
-		if self.matchToken(&[TokenType::True]) { return Ok(Expression::Literal(Literal::Boolean(true))); }
-		if self.matchToken(&[TokenType::Null]) { return Ok(Expression::Literal(Literal::Null)); }
+	fn primary(&mut self) -> Result<Expression> {
+		if self.matchToken(&[TokenType::False]) { return Ok(Expression::Literal(Rc::new(Literal::Boolean(false)))); }
+		if self.matchToken(&[TokenType::True]) { return Ok(Expression::Literal(Rc::new(Literal::Boolean(true)))); }
+		if self.matchToken(&[TokenType::Null]) { return Ok(Expression::Literal(Rc::new(Literal::Null))); }
 		
 		if self.matchToken(&[TokenType::Number, TokenType::String]) {
 			return Ok(Expression::Literal(self.previous().literal.clone()));
@@ -378,15 +376,15 @@ impl Parser {
 			return Ok(Expression::Grouping(Box::new(expr)));
 		}
 		
-		Err(SneikaError::withToken(self.peek(), "Expected expression."))
+		Err(SneikaError::Parser(self.peek().line, "Expected expression.".to_string()))
 	}
 	
-	fn consume(&mut self, tokenType: TokenType, message: &str) -> Result<&Token, SneikaError> {
+	fn consume(&mut self, tokenType: TokenType, message: &str) -> Result<&Token> {
 		if self.check(tokenType) {
 			return Ok(self.advance());
 		}
 		
-		Err(SneikaError::withToken(self.peek(), message))
+		Err(SneikaError::Parser(self.peek().line, message.to_string()))
 	}
 	
 	fn matchToken(&mut self, types: &[TokenType]) -> bool {

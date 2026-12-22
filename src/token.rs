@@ -1,5 +1,6 @@
 use crate::literal::Literal;
 use std::cmp::PartialEq;
+use std::rc::Rc;
 
 #[derive(Debug, Copy, Clone, PartialEq)]
 pub enum TokenType {
@@ -32,12 +33,12 @@ pub enum TokenType {
 pub struct Token {
 	pub tokenType: TokenType,
 	pub lexeme: String,
-	pub literal: Literal,
+	pub literal: Rc<Literal>,
 	pub line: usize,
 }
 
 impl Token {
-	pub fn new(tokenType: TokenType, lexeme: String, literal: Literal, line: usize) -> Token {
+	pub fn new(tokenType: TokenType, lexeme: String, literal: Rc<Literal>, line: usize) -> Token {
 		Token {
 			tokenType,
 			lexeme,
@@ -51,9 +52,9 @@ impl Token {
 pub enum Expression {
 	Assign { name: Token, value: Box<Expression> },
 	Binary { left: Box<Expression>, operator: Token, right: Box<Expression> },
-	Call { callee: Box<Expression>, paren: Token, arguments: Vec<Expression> },
+	Call { callee: Box<Expression>, paren: Token, arguments: Rc<Vec<Expression>> },
 	Grouping(Box<Expression>),
-	Literal(Literal),
+	Literal(Rc<Literal>),
 	Logical { left: Box<Expression>, operator: Token, right: Box<Expression> },
 	Unary { operator: Token, right: Box<Expression> },
 	Variable(Token),
@@ -61,12 +62,12 @@ pub enum Expression {
 
 #[derive(Debug, Clone)]
 pub enum Statement {
-	Block(Vec<Statement>),
+	Block(Rc<Vec<Statement>>),
 	Expression(Box<Expression>),
-	Function { name: Token, parameters: Vec<Token>, body: Vec<Statement> },
+	Function { name: Token, parameters: Rc<Vec<String>>, body: Rc<Vec<Statement>> },
 	If { condition: Expression, thenBranch: Box<Statement>, elseBranch: Option<Box<Statement>> },
 	Print(Expression),
 	Return { keyword: Token, value: Option<Expression> },
-	Var { name: Token, value: Expression },
+	Var { name: Token, value: Option<Expression> },
 	While { condition: Expression, body: Box<Statement> },
 }

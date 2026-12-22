@@ -68,7 +68,7 @@ impl Callable {
 				exit(*code as i32);
 			}
 			Callable::Function { parameters, body, .. } => {
-				let mut env = Environment::withEnclosing(interpreter.env.clone());
+				let mut env = Environment::withEnclosing(interpreter.globals.clone());
 				parameters.iter()
 					.zip(arguments)
 					.for_each(|(parameter, argument)| {env.define(parameter, argument.clone())});

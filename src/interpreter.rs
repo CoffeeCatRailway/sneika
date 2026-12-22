@@ -16,6 +16,7 @@ impl Interpreter {
 	pub fn new() -> Interpreter {
 		let globals = Rc::new(RefCell::new(Environment::new()));
 		globals.borrow_mut().define("kloke", Rc::new(Literal::Callable(Box::new(Callable::NativeClock))));
+		globals.borrow_mut().define("eksite", Rc::new(Literal::Callable(Box::new(Callable::NativeExit(0))))); // todo: exit code
 		Interpreter {
 			globals: globals.clone(),
 			env: globals,

@@ -79,7 +79,7 @@ impl Sneika {
             Ok(_) => (),
             Err(error) => {
                 eprintln!("{}", error);
-                exit(1);
+                // exit(1);
             },
         }
     }

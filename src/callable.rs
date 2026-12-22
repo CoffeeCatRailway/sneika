@@ -6,6 +6,7 @@ use crate::token::{Statement, Token};
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::fmt::Display;
+use std::process::exit;
 use std::rc::Rc;
 use std::time::SystemTime;
 
@@ -13,6 +14,7 @@ use std::time::SystemTime;
 pub enum Callable {
 	// native
 	NativeClock,
+	NativeExit(i64),
 	// dynamic
 	Function { name: Token, parameters: Rc<Vec<String>>, body: Rc<Vec<Statement>> },
 }
@@ -20,8 +22,12 @@ pub enum Callable {
 impl Display for Callable {
 	fn fmt(&self, fmt: &mut std::fmt::Formatter) -> std::fmt::Result {
 		write!(fmt, "<fanke {}>", match self {
-			Callable::NativeClock => "native_kloke",
-			Callable::Function { name, .. } => &name.lexeme,
+			Callable::NativeClock => "native_kloke".to_string(),
+			Callable::NativeExit(_) => "native_eksite(kode)".to_string(),
+			Callable::Function { name, parameters, .. } => {
+				let parameters = parameters.join(", ");
+				format!("{}({})", name.lexeme.clone(), parameters)
+			},
 		})
 	}
 }
@@ -30,6 +36,7 @@ impl PartialEq for Callable {
 	fn eq(&self, other: &Self) -> bool {
 		match (self, other) {
 			(Callable::NativeClock, Callable::NativeClock) => true,
+			(Callable::NativeExit(codeA), Callable::NativeExit(codeB)) => codeA == codeB,
 			(Callable::Function { name: nameA, .. }, Callable::Function { name: nameB, ..}) => nameA == nameB,
 			_ => false,
 		}
@@ -46,6 +53,7 @@ impl Callable {
 	pub fn arity(&self) -> usize {
 		match self {
 			Callable::NativeClock => 0,
+			Callable::NativeExit(_) => 1,
 			Callable::Function { parameters, .. } => parameters.len(),
 		}
 	}
@@ -55,6 +63,9 @@ impl Callable {
 			Callable::NativeClock => {
 				let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap();
 				Ok(Rc::new(Literal::Integer(now.as_secs() as i64)))
+			},
+			Callable::NativeExit(code) => {
+				exit(*code as i32);
 			}
 			Callable::Function { parameters, body, .. } => {
 				let mut env = Environment::withEnclosing(interpreter.env.clone());

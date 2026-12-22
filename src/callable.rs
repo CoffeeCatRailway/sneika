@@ -16,7 +16,7 @@ pub enum Callable {
 	NativeClock,
 	NativeExit(i64),
 	// dynamic
-	Function { name: Token, parameters: Rc<Vec<String>>, body: Rc<Vec<Statement>> },
+	Function { name: Token, parameters: Rc<Vec<String>>, body: Rc<Vec<Statement>>, closure: Rc<RefCell<Environment>> },
 }
 
 impl Display for Callable {
@@ -67,8 +67,8 @@ impl Callable {
 			Callable::NativeExit(code) => {
 				exit(*code as i32);
 			}
-			Callable::Function { parameters, body, .. } => {
-				let mut env = Environment::withEnclosing(interpreter.globals.clone());
+			Callable::Function { parameters, body, closure, .. } => {
+				let mut env = Environment::withEnclosing(closure.clone());
 				parameters.iter()
 					.zip(arguments)
 					.for_each(|(parameter, argument)| {env.define(parameter, argument.clone())});

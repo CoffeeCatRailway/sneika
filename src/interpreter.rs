@@ -9,7 +9,7 @@ use std::rc::Rc;
 
 pub struct Interpreter {
 	pub globals: Rc<RefCell<Environment>>,
-	pub env: Rc<RefCell<Environment>>,
+	pub environment: Rc<RefCell<Environment>>,
 }
 
 impl Interpreter {
@@ -19,7 +19,7 @@ impl Interpreter {
 		globals.borrow_mut().define("eksite", Rc::new(Literal::Callable(Box::new(Callable::NativeExit(0))))); // todo: exit code
 		Interpreter {
 			globals: globals.clone(),
-			env: globals,
+			environment: globals,
 		}
 	}
 	
@@ -35,7 +35,7 @@ impl Interpreter {
 		Ok(match expression {
 			Expression::Assign { name, value } => {
 				let value = self.evaluate(value)?;
-				self.env.borrow_mut().assign(&name.lexeme, value.clone())?;
+				self.environment.borrow_mut().assign(&name.lexeme, value.clone())?;
 				value
 			},
 			Expression::Binary { left, operator, right } => {
@@ -99,7 +99,7 @@ impl Interpreter {
 					_ => Rc::new(Literal::Null),
 				}
 			},
-			Expression::Variable(name) => self.env.borrow().get(&name.lexeme)?,
+			Expression::Variable(name) => self.environment.borrow().get(&name.lexeme)?,
 		})
 	}
 	
@@ -107,12 +107,12 @@ impl Interpreter {
 		match statement {
 			Statement::Block(statements) => {
 				// println!("block > {:?}", statement);
-				self.executeBlock(statements, Rc::new(RefCell::new(Environment::withEnclosing(self.env.clone()))))?;
+				self.executeBlock(statements, Rc::new(RefCell::new(Environment::withEnclosing(self.environment.clone()))))?;
 			},
 			Statement::Expression(expression) => { self.evaluate(expression)?; },
 			Statement::Function { name, parameters, body } => {
-				let function = Callable::Function { name: name.clone(), parameters: parameters.clone(), body: body.clone() };
-				self.env.borrow_mut().define(&name.lexeme, Rc::new(Literal::Callable(Box::new(function))));
+				let function = Callable::Function { name: name.clone(), parameters: parameters.clone(), body: body.clone(), closure: self.environment.clone() };
+				self.environment.borrow_mut().define(&name.lexeme, Rc::new(Literal::Callable(Box::new(function))));
 			},
 			Statement::If { condition, thenBranch, elseBranch } => match self.evaluate(condition)?.as_ref() {
 				Literal::Boolean(true) => { self.execute(thenBranch)?; },
@@ -137,7 +137,7 @@ impl Interpreter {
 					Some(value) => self.evaluate(value)?,
 					None => Rc::new(Literal::Null),
 				};
-				self.env.borrow_mut().define(&name.lexeme, value);
+				self.environment.borrow_mut().define(&name.lexeme, value);
 			},
 			Statement::While { condition, body } => {
 				while let Literal::Boolean(true) = *self.evaluate(condition)? {
@@ -149,23 +149,17 @@ impl Interpreter {
 	}
 	
 	pub fn executeBlock(&mut self, statements: &Vec<Statement>, environment: Rc<RefCell<Environment>>) -> Result<()> {
-		let previous = self.env.clone();
-		self.env = environment;
+		let previous = self.environment.clone();
+		self.environment = environment;
 		
-		// let mut i = 0;
-		// println!("executeBlock > {:?}", statements);
 		for statement in statements {
-			// println!("executeBlock > {:?}\n", statement);
-			// println!("> {}", i);
 			self.execute(statement).map_err(|e| {
-				self.env = previous.clone();
-				// println!("executeBlock return > {:?}", ret);
+				self.environment = previous.clone();
 				e
 			})?;
-			// i += 1;
 		}
 		
-		self.env = previous;
+		self.environment = previous;
 		Ok(())
 	}
 }

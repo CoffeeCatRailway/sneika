@@ -1,0 +1,12 @@
+fanke makeCounter() {
+    vare i = 0;
+    fanke count() {
+        i = i + 1;
+        printe i;
+    }
+    ritune count;
+}
+
+vare counter = makeCounter();
+counter();
+counter();

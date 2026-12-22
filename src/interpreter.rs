@@ -8,13 +8,17 @@ use std::ops::Deref;
 use std::rc::Rc;
 
 pub struct Interpreter {
+	pub globals: Rc<RefCell<Environment>>,
 	pub env: Rc<RefCell<Environment>>,
 }
 
 impl Interpreter {
 	pub fn new() -> Interpreter {
+		let globals = Rc::new(RefCell::new(Environment::new()));
+		globals.borrow_mut().define("kloke", Rc::new(Literal::Callable(Box::new(Callable::NativeClock))));
 		Interpreter {
-			env: Rc::new(RefCell::new(Environment::new())),
+			globals: globals.clone(),
+			env: globals,
 		}
 	}
 	

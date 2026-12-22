@@ -7,25 +7,31 @@ use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::fmt::Display;
 use std::rc::Rc;
+use std::time::SystemTime;
 
 #[derive(Clone, Debug)]
 pub enum Callable {
+	// native
+	NativeClock,
+	// dynamic
 	Function { name: Token, parameters: Rc<Vec<String>>, body: Rc<Vec<Statement>> },
 }
 
 impl Display for Callable {
 	fn fmt(&self, fmt: &mut std::fmt::Formatter) -> std::fmt::Result {
-		match self {
-			Callable::Function { name, .. } => write!(fmt, "<fanke {}>", name.lexeme),
-		}
+		write!(fmt, "<fanke {}>", match self {
+			Callable::NativeClock => "native_kloke",
+			Callable::Function { name, .. } => &name.lexeme,
+		})
 	}
 }
 
 impl PartialEq for Callable {
 	fn eq(&self, other: &Self) -> bool {
 		match (self, other) {
+			(Callable::NativeClock, Callable::NativeClock) => true,
 			(Callable::Function { name: nameA, .. }, Callable::Function { name: nameB, ..}) => nameA == nameB,
-			// _ => false,
+			_ => false,
 		}
 	}
 }
@@ -39,12 +45,17 @@ impl PartialOrd for Callable {
 impl Callable {
 	pub fn arity(&self) -> usize {
 		match self {
+			Callable::NativeClock => 0,
 			Callable::Function { parameters, .. } => parameters.len(),
 		}
 	}
 	
 	pub fn call(&self, interpreter: &mut Interpreter, arguments: &Vec<Rc<Literal>>) -> Result<Rc<Literal>> {
 		match self {
+			Callable::NativeClock => {
+				let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap();
+				Ok(Rc::new(Literal::Integer(now.as_secs() as i64)))
+			}
 			Callable::Function { parameters, body, .. } => {
 				let mut env = Environment::withEnclosing(interpreter.env.clone());
 				parameters.iter()

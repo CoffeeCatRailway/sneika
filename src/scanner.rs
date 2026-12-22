@@ -89,6 +89,7 @@ impl Scanner {
 			'{' => self.addTokenNoLiteral(TokenType::BraceOpen),
 			'}' => self.addTokenNoLiteral(TokenType::BraceClose),
 			';' => self.addTokenNoLiteral(TokenType::Semicolon),
+			',' => self.addTokenNoLiteral(TokenType::Comma),
 			'.' => self.addTokenNoLiteral(TokenType::Dot),
 			'+' => self.addTokenNoLiteral(TokenType::Plus),
 			'-' => self.addTokenNoLiteral(TokenType::Minus),

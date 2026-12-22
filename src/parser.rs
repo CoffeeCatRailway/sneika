@@ -200,7 +200,7 @@ impl Parser {
 				}
 				parameters.push(self.consume(TokenType::Identifier, "Expected parameter name.")?.lexeme.clone());
 				
-				if !self.matchToken(&[TokenType::Dot]) {
+				if !self.matchToken(&[TokenType::Comma]) {
 					break;
 				}
 			}
@@ -347,7 +347,7 @@ impl Parser {
 		if !self.check(TokenType::ParenClose) {
 			loop {
 				arguments.push(self.expression()?);
-				if !self.matchToken(&[TokenType::Dot]) {
+				if !self.matchToken(&[TokenType::Comma]) {
 					break;
 				}
 			}

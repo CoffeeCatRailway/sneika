@@ -6,7 +6,7 @@ use std::rc::Rc;
 pub enum TokenType {
 	// 1 characters
 	ParenOpen, ParenClose, BraceOpen, BraceClose, Semicolon,	// ( ) { } ;
-	Dot, Plus, Minus, Slash, Star,								// . + - / *
+	Comma, Dot, Plus, Minus, Slash, Star,						// , . + - / *
 
 	// 1-2 characters
 	Not, NotEqual,												// ! !=

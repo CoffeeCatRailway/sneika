@@ -1,11 +1,27 @@
-fanke fib(n) {
+//fanke fibo(n) {
+//	vare a = 0;
+//	vare b = 1;
+//	vare c;
+//
+//	fo (vare i = 0; i < n; i = i + 1) {
+//    	printe a;
+//    	c = a;
+//    	a = b;
+//    	b = c + b;
+//    }
+//}
+//
+//fibo(10);
+//printe "";
+
+fanke fibo_recursive(n) {
 	ife (n <= 1) {
 		ritune n;
 	}
-	ritune fib(n - 2) + fib(n - 1);
+	ritune fibo_recursive(n - 2) + fibo_recursive(n - 1);
 }
 
-fo (vare i = 0; i < 20; i = i + 1) printe fib(i);
+fo (vare i = 0; i < 20; i = i + 1) printe fibo_recursive(i);
 
 //vare bloke = {
 //    ritune 1;

@@ -1,15 +1,18 @@
 use crate::callable::Callable;
 use crate::environment::Environment;
-use crate::error::{Result, SneikaError};
+use crate::error::{SneikaResult, SneikaError};
 use crate::literal::Literal;
-use crate::token::{Expression, Statement, TokenType};
+use crate::token::{Expression, Id, Statement, TokenType};
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::ops::Deref;
 use std::rc::Rc;
+use crate::resolver::Depth;
 
 pub struct Interpreter {
-	pub globals: Rc<RefCell<Environment>>,
-	pub environment: Rc<RefCell<Environment>>,
+	scopes: HashMap<Id, Depth>,
+	globals: Rc<RefCell<Environment>>,
+	environment: Rc<RefCell<Environment>>,
 }
 
 impl Interpreter {
@@ -18,24 +21,35 @@ impl Interpreter {
 		globals.borrow_mut().define("kloke", Rc::new(Literal::Callable(Box::new(Callable::NativeClock))));
 		globals.borrow_mut().define("eksite", Rc::new(Literal::Callable(Box::new(Callable::NativeExit(0))))); // todo: exit code
 		Interpreter {
+			scopes: HashMap::new(),
 			globals: globals.clone(),
 			environment: globals,
 		}
 	}
 	
-	pub fn interpret(&mut self, statements: &Vec<Statement>) -> Result<()>  {
+	pub fn interpret(&mut self, statements: &Vec<Statement>) -> SneikaResult<()>  {
 		for statement in statements {
-			// println!("interpret > {:?}\n", statement);
 			self.execute(statement)?;
 		}
 		Ok(())
 	}
 	
-	fn evaluate(&mut self, expression: &Expression) -> Result<Rc<Literal>> {
+	pub fn addScopes(&mut self, scopes: &HashMap<Id, Depth>) {
+		scopes.iter().for_each(|(&name, &depth)| {
+			self.scopes.insert(name, depth);
+		})
+	}
+	
+	fn evaluate(&mut self, expression: &Expression) -> SneikaResult<Rc<Literal>> {
 		Ok(match expression {
-			Expression::Assign { name, value } => {
+			Expression::Assign { id, name, value } => {
 				let value = self.evaluate(value)?;
-				self.environment.borrow_mut().assign(&name.lexeme, value.clone())?;
+				let depth = self.getLocalsDepth(id);
+				if let Some(depth) = depth {
+					self.environment.borrow_mut().assign(depth, &name.lexeme, value.clone())?;
+				} else {
+					self.globals.borrow_mut().assign(0, &name.lexeme, value.clone())?;
+				}
 				value
 			},
 			Expression::Binary { left, operator, right } => {
@@ -62,7 +76,7 @@ impl Interpreter {
 				return if let &Literal::Callable(ref callable) = &*callee {
 					let arguments = arguments.iter()
 						.map(|arg| self.evaluate(arg))
-						.collect::<Result<Vec<_>>>()?;
+						.collect::<SneikaResult<Vec<_>>>()?;
 					
 					if callable.arity() != arguments.len() {
 						Err(SneikaError::Interpreter(paren.line, format!("Expected {} arguments but got {}.", callable.arity(), arguments.len())))
@@ -99,14 +113,20 @@ impl Interpreter {
 					_ => Rc::new(Literal::Null),
 				}
 			},
-			Expression::Variable(name) => self.environment.borrow().get(&name.lexeme)?,
+			Expression::Variable { id, name } => {
+				let depth = self.getLocalsDepth(id);
+				if let Some(depth) = depth {
+					self.environment.borrow().get(depth, &name.lexeme)?
+				} else {
+					self.globals.borrow().get(0, &name.lexeme)?
+				}
+			},
 		})
 	}
 	
-	fn execute(&mut self, statement: &Statement) -> Result<()> {
+	fn execute(&mut self, statement: &Statement) -> SneikaResult<()> {
 		match statement {
 			Statement::Block(statements) => {
-				// println!("block > {:?}", statement);
 				self.executeBlock(statements, Rc::new(RefCell::new(Environment::withEnclosing(self.environment.clone()))))?;
 			},
 			Statement::Expression(expression) => { self.evaluate(expression)?; },
@@ -148,7 +168,7 @@ impl Interpreter {
 		Ok(())
 	}
 	
-	pub fn executeBlock(&mut self, statements: &Vec<Statement>, environment: Rc<RefCell<Environment>>) -> Result<()> {
+	pub fn executeBlock(&mut self, statements: &Vec<Statement>, environment: Rc<RefCell<Environment>>) -> SneikaResult<()> {
 		let previous = self.environment.clone();
 		self.environment = environment;
 		
@@ -161,5 +181,9 @@ impl Interpreter {
 		
 		self.environment = previous;
 		Ok(())
+	}
+	
+	fn getLocalsDepth(&self, id: &Id) -> Option<Depth> {
+		self.scopes.get(&id).copied()
 	}
 }

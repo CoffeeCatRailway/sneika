@@ -1,4 +1,4 @@
-use crate::error::{Result, SneikaError};
+use crate::error::{SneikaResult, SneikaError};
 use crate::literal::Literal;
 use crate::token::{Token, TokenType};
 use std::collections::HashMap;
@@ -52,7 +52,7 @@ impl Scanner {
 		}
 	}
 	
-	pub fn scanTokens(&mut self) -> Result<&Vec<Token>> {
+	pub fn scanTokens(&mut self) -> SneikaResult<&Vec<Token>> {
 		while !self.isAtEnd() {
 			self.start = self.current;
 			self.scanToken()?;
@@ -81,7 +81,7 @@ impl Scanner {
 		self.tokens.push(Token::new(token, text, Rc::new(literal), self.line));
 	}
 	
-	fn scanToken(&mut self) -> Result<()> {
+	fn scanToken(&mut self) -> SneikaResult<()> {
 		let c = self.advance();
 		match c {
 			'(' => self.addTokenNoLiteral(TokenType::ParenOpen),
@@ -123,7 +123,7 @@ impl Scanner {
 		Ok(())
 	}
 	
-	fn string(&mut self) -> Result<()> {
+	fn string(&mut self) -> SneikaResult<()> {
 		while self.peek() != '"' && !self.isAtEnd() {
 			if self.peek() == '\n' {
 				self.line += 1;

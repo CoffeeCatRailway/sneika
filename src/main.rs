@@ -8,15 +8,15 @@ mod environment;
 mod callable;
 mod literal;
 mod error;
+mod resolver;
 
 use crate::interpreter::Interpreter;
 use crate::parser::Parser;
 use crate::scanner::Scanner;
-use error::SneikaError;
-use std::fmt::Display;
 use std::io::Write;
 use std::process::exit;
 use std::{env, fs, io};
+use crate::error::SneikaResult;
 
 struct Sneika {
     interpreter: Interpreter,
@@ -24,7 +24,6 @@ struct Sneika {
 
 fn main() -> io::Result<()> {
     let args: Vec<String> = env::args().skip(1).collect();
-    // println!("{:?}", args);
     let mut sneika = Sneika::new();
     
     if args.len() > 1 { // Handle args later
@@ -84,11 +83,14 @@ impl Sneika {
         }
     }
     
-    fn run(&mut self, source: &str) -> Result<(), SneikaError> {
+    fn run(&mut self, source: &str) -> SneikaResult<()> {
         let mut scanner = Scanner::new(source.to_string());
         let tokens = scanner.scanTokens()?;
         let mut parser = Parser::new(tokens.clone());
         let statements = parser.parse()?;
+        
+        let scopes = resolver::resolve(&statements)?;
+        self.interpreter.addScopes(&scopes);
         
         self.interpreter.interpret(&statements)?;
         Ok(())

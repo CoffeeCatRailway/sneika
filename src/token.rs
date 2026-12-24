@@ -48,16 +48,18 @@ impl Token {
 	}
 }
 
+pub type Id = u64;
+
 #[derive(Debug, Clone)]
 pub enum Expression {
-	Assign { name: Token, value: Box<Expression> },
+	Assign { id: Id, name: Token, value: Box<Expression> },
 	Binary { left: Box<Expression>, operator: Token, right: Box<Expression> },
 	Call { callee: Box<Expression>, paren: Token, arguments: Rc<Vec<Expression>> },
 	Grouping(Box<Expression>),
 	Literal(Rc<Literal>),
 	Logical { left: Box<Expression>, operator: Token, right: Box<Expression> },
 	Unary { operator: Token, right: Box<Expression> },
-	Variable(Token),
+	Variable { id: Id, name: Token },
 }
 
 #[derive(Debug, Clone)]

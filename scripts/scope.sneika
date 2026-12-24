@@ -1,0 +1,19 @@
+vare a = "global";
+{
+    fanke showA() {
+        printe a;
+    }
+
+    showA();
+
+    vare a = "local";
+    printe a;
+    vare a = "local1";
+    printe a;
+
+    showA();
+
+//    ritune a; // error
+}
+
+//showA(); // error

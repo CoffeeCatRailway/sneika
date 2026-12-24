@@ -1,8 +1,9 @@
-use crate::error::{Result, SneikaError};
+use crate::error::{SneikaResult, SneikaError};
 use crate::literal::Literal;
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::rc::Rc;
+use crate::resolver::Depth;
 
 #[derive(Debug)]
 pub struct Environment {
@@ -29,22 +30,41 @@ impl Environment {
 		self.values.insert(name.to_owned(), value);
 	}
 	
-	pub fn get(&self, name: &str) -> Result<Rc<Literal>> {
-		if self.values.contains_key(name) {
-			Ok(self.values.get(name).unwrap().clone())
-		} else if let Some(enclosing) = &self.enclosing {
-			return enclosing.borrow().get(name);
+	pub fn get(&self, depth: Depth, name: &str) -> SneikaResult<Rc<Literal>> {
+		if depth == 0 {
+			self.getHere(name)
+		} else {
+			match &self.enclosing {
+				Some(enclosing) => enclosing.borrow().get(depth - 1, name),
+				None => Err(SneikaError::Environment("No enclosing environment found".to_string()))
+			}
+		}
+	}
+	
+	fn getHere(&self, name: &str) -> SneikaResult<Rc<Literal>> {
+		if let Some(value) = self.values.get(name) {
+			Ok(value.clone())
 		} else {
 			Err(SneikaError::Environment(format!("Undefined variable '{}'", name)))
 		}
 	}
 	
-	pub fn assign(&mut self, name: &str, value: Rc<Literal>) -> Result<()> {
+	pub fn assign(&mut self, depth: Depth, name: &str, value: Rc<Literal>) -> SneikaResult<()> {
+		println!("{} {}", depth, name);
+		if depth == 0 {
+			self.assignHere(name, value)
+		} else {
+			match &self.enclosing {
+				Some(enclosing) => enclosing.borrow_mut().assign(depth - 1, name, value),
+				None => Err(SneikaError::Environment("No enclosing environment found".to_string())),
+			}
+		}
+	}
+	
+	fn assignHere(&mut self, name: &str, value: Rc<Literal>) -> SneikaResult<()> {
 		if self.values.contains_key(name) {
 			self.values.insert(name.to_owned(), value);
 			Ok(())
-		} else if let Some(enclosing) = &mut self.enclosing {
-			return enclosing.borrow_mut().assign(name, value);
 		} else {
 			Err(SneikaError::Environment(format!("Can't assign to undefined variable '{}'", name)))
 		}

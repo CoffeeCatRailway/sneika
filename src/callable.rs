@@ -1,5 +1,5 @@
 use crate::environment::Environment;
-use crate::error::{Result, SneikaError};
+use crate::error::{SneikaResult, SneikaError};
 use crate::interpreter::Interpreter;
 use crate::literal::Literal;
 use crate::token::{Statement, Token};
@@ -58,7 +58,7 @@ impl Callable {
 		}
 	}
 	
-	pub fn call(&self, interpreter: &mut Interpreter, arguments: &Vec<Rc<Literal>>) -> Result<Rc<Literal>> {
+	pub fn call(&self, interpreter: &mut Interpreter, arguments: &Vec<Rc<Literal>>) -> SneikaResult<Rc<Literal>> {
 		match self {
 			Callable::NativeClock => {
 				let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap();
@@ -68,12 +68,12 @@ impl Callable {
 				exit(*code as i32);
 			}
 			Callable::Function { parameters, body, closure, .. } => {
-				let mut env = Environment::withEnclosing(closure.clone());
+				let mut environment = Environment::withEnclosing(closure.clone());
 				parameters.iter()
 					.zip(arguments)
-					.for_each(|(parameter, argument)| {env.define(parameter, argument.clone())});
+					.for_each(|(parameter, argument)| { environment.define(parameter, argument.clone())});
 				
-				let result = interpreter.executeBlock(body, Rc::new(RefCell::new(env)));
+				let result = interpreter.executeBlock(body, Rc::new(RefCell::new(environment)));
 				match result {
 					Ok(()) => Ok(Rc::from(Literal::Null)),
 					Err(SneikaError::Return(v)) => Ok(v),

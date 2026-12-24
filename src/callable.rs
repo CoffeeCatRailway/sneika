@@ -62,7 +62,7 @@ impl Callable {
 		match self {
 			Callable::NativeClock => {
 				let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap();
-				Ok(Rc::new(Literal::Integer(now.as_secs() as i64)))
+				Ok(Rc::new(Literal::Float(now.as_secs_f64())))
 			},
 			Callable::NativeExit(code) => {
 				exit(*code as i32);

@@ -1,6 +1,6 @@
 <component name="ProjectRunConfigurationManager">
   <configuration default="false" name="Run File" type="CargoCommandRunConfiguration" factoryName="Cargo Command">
-    <option name="command" value="run --package sneika --bin sneika -- ./scripts/scope.sneika" />
+    <option name="command" value="run --package sneika --bin sneika -- ./scripts/fibonacci.sneika" />
     <option name="workingDirectory" value="file://$PROJECT_DIR$" />
     <envs />
     <option name="emulateTerminal" value="true" />

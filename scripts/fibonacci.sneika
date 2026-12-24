@@ -1,18 +1,16 @@
-//fanke fibo(n) {
-//	vare a = 0;
-//	vare b = 1;
-//	vare c;
-//
-//	fo (vare i = 0; i < n; i = i + 1) {
-//    	printe a;
-//    	c = a;
-//    	a = b;
-//    	b = c + b;
-//    }
-//}
-//
-//fibo(10);
-//printe "";
+fanke fibo(n) {
+	vare a = 0;
+	vare b = 1;
+	vare c;
+
+	fo (vare i = 0; i < n; i = i + 1) {
+    	c = a;
+    	a = b;
+    	b = c + b;
+    }
+
+    ritune a;
+}
 
 fanke fibo_recursive(n) {
 	ife (n <= 1) {
@@ -21,9 +19,12 @@ fanke fibo_recursive(n) {
 	ritune fibo_recursive(n - 2) + fibo_recursive(n - 1);
 }
 
-fo (vare i = 0; i < 20; i = i + 1) printe fibo_recursive(i);
+vare N = 35;
 
-//vare bloke = {
-//    ritune 1;
-//}
-//printe bloke;
+vare start = kloke();
+printe fibo(N);
+printe "fibo took " + (kloke() - start) + " seconds";
+
+start = kloke();
+printe fibo_recursive(N);
+printe "fibo_recursive took " + (kloke() - start) + " seconds";

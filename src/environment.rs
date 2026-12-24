@@ -50,7 +50,6 @@ impl Environment {
 	}
 	
 	pub fn assign(&mut self, depth: Depth, name: &str, value: Rc<Literal>) -> SneikaResult<()> {
-		println!("{} {}", depth, name);
 		if depth == 0 {
 			self.assignHere(name, value)
 		} else {

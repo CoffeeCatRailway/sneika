@@ -127,7 +127,7 @@ impl Interpreter {
 	fn execute(&mut self, statement: &Statement) -> SneikaResult<()> {
 		match statement {
 			Statement::Block(statements) => {
-				self.executeBlock(statements, Rc::new(RefCell::new(Environment::withEnclosing(self.environment.clone()))))?;
+				self.executeStatements(statements, Rc::new(RefCell::new(Environment::withEnclosing(self.environment.clone()))))?;
 			},
 			Statement::Expression(expression) => { self.evaluate(expression)?; },
 			Statement::Function { name, parameters, body } => {
@@ -168,7 +168,7 @@ impl Interpreter {
 		Ok(())
 	}
 	
-	pub fn executeBlock(&mut self, statements: &Vec<Statement>, environment: Rc<RefCell<Environment>>) -> SneikaResult<()> {
+	pub fn executeStatements(&mut self, statements: &Vec<Statement>, environment: Rc<RefCell<Environment>>) -> SneikaResult<()> {
 		let previous = self.environment.clone();
 		self.environment = environment;
 		

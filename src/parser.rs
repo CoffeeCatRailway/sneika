@@ -210,9 +210,11 @@ impl<'a> Parser<'a> {
 		self.consume(TokenType::ParenClose, "Expected ')' after function parameters.")?;
 		
 		let body = if let Statement::Block(statements) = self.block()? { // todo: try self.statement()
+			// println!("{:#?}", statements);
 			statements
 		} else {
 			return Err(SneikaError::Parser(self.peekLine(), "Expected function body.".to_string()));
+			// Rc::new(vec![self.statement()?])
 		};
 		let statement = Statement::Function { name: name.clone(), parameters: Rc::new(parameters), body };
 		printDebug!("{} {}", "> function:".cyan(), statement);

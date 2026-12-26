@@ -74,7 +74,7 @@ impl Callable {
 					.zip(arguments)
 					.for_each(|(parameter, argument)| { environment.define(parameter, argument.clone())});
 				
-				let result = interpreter.executeBlock(body, Rc::new(RefCell::new(environment)));
+				let result = interpreter.executeStatements(body, Rc::new(RefCell::new(environment)));
 				match result {
 					Ok(()) => Ok(Rc::from(Literal::Null)),
 					Err(SneikaError::Return(v)) => Ok(v),

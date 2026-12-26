@@ -1,8 +1,10 @@
 use crate::literal::Literal;
 use std::cmp::PartialEq;
+use std::fmt::Display;
 use std::rc::Rc;
+use colored::Colorize;
 
-#[derive(Debug, Copy, Clone, PartialEq)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum TokenType {
 	// 1 characters
 	ParenOpen, ParenClose, BraceOpen, BraceClose, Semicolon,	// ( ) { } ;
@@ -15,8 +17,8 @@ pub enum TokenType {
 	Less, LessEqual,											// < <=
 
 	// literals
-	Identifier, String, Number,									// VAR "string" 0/0.0
-	True, False, Null,											// tru folse
+	Identifier, String(Rc<Literal>), Number(Rc<Literal>),		// VAR "string" 0/0.0
+	True, False, Null,											// tru folse nale
 
 	// keywords
 	Or, And,													// atre ane
@@ -33,16 +35,20 @@ pub enum TokenType {
 pub struct Token {
 	pub tokenType: TokenType,
 	pub lexeme: String,
-	pub literal: Rc<Literal>,
 	pub line: usize,
 }
 
+impl Display for Token {
+	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		write!(f, "{}({}, {})", format!("{:?}", self.tokenType).yellow(), format!("'{}'", self.lexeme).green(), format!("{}", self.line).green())
+	}
+}
+
 impl Token {
-	pub fn new(tokenType: TokenType, lexeme: String, literal: Rc<Literal>, line: usize) -> Token {
+	pub fn new(tokenType: TokenType, lexeme: String, line: usize) -> Token {
 		Token {
 			tokenType,
 			lexeme,
-			literal,
 			line,
 		}
 	}
@@ -53,13 +59,28 @@ pub type Id = u64;
 #[derive(Debug, Clone)]
 pub enum Expression {
 	Assign { id: Id, name: Token, value: Box<Expression> },
-	Binary { left: Box<Expression>, operator: Token, right: Box<Expression> },
-	Call { callee: Box<Expression>, paren: Token, arguments: Rc<Vec<Expression>> },
+	Binary { left: Box<Expression>, operator: TokenType, right: Box<Expression> },
+	Call { callee: Box<Expression>, arguments: Rc<Vec<Expression>> },
 	Grouping(Box<Expression>),
 	Literal(Rc<Literal>),
-	Logical { left: Box<Expression>, operator: Token, right: Box<Expression> },
-	Unary { operator: Token, right: Box<Expression> },
+	Logical { left: Box<Expression>, operator: TokenType, right: Box<Expression> },
+	Unary { operator: TokenType, right: Box<Expression> },
 	Variable { id: Id, name: Token },
+}
+
+impl Display for Expression {
+	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		match self {
+			Expression::Assign { name, value, .. } => write!(f, "{}({}, {})", "Assign".yellow(), name, value),
+			Expression::Binary { left, operator, right } => write!(f, "{}({}, {}, {})", "Binary".yellow(), left, format!("{:?}", operator).purple(), right),
+			Expression::Call { callee, arguments } => write!(f, "{}({}, {})", "Call".yellow(), callee, arguments.iter().map(|a| format!("{}", a)).collect::<Vec<_>>().join(", ")),
+			Expression::Grouping(expression) => write!(f, "{}({})", "Grouping".yellow(), expression),
+			Expression::Literal(literal) => write!(f, "{}", literal),
+			Expression::Logical { left, operator, right } => write!(f, "{}({}, {}, {})", "Logical".yellow(), left, format!("{:?}", operator).purple(), right),
+			Expression::Unary { operator, right } => write!(f, "{}({}, {})", "Unary".yellow(), format!("{:?}", operator).purple(), right),
+			Expression::Variable { name, .. } => write!(f, "{}({})", "Variable".yellow(), name),
+		}
+	}
 }
 
 #[derive(Debug, Clone)]
@@ -69,7 +90,22 @@ pub enum Statement {
 	Function { name: Token, parameters: Rc<Vec<String>>, body: Rc<Vec<Statement>> },
 	If { condition: Expression, thenBranch: Box<Statement>, elseBranch: Option<Box<Statement>> },
 	Print(Expression),
-	Return { keyword: Token, value: Option<Expression> },
+	Return { line: usize, value: Option<Expression> },
 	Var { name: Token, value: Option<Expression> },
 	While { condition: Expression, body: Box<Statement> },
+}
+
+impl Display for Statement {
+	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+		match self {
+			Statement::Block(statements) => write!(f, "{}({})", "Block".yellow(), format!("{}", statements.iter().map(|s| format!("{}", s)).collect::<Vec<_>>().join(", "))),
+			Statement::Expression(expression) => write!(f, "{}", expression),
+			Statement::Function { name, parameters, body } => write!(f, "{}({}, {}, {})", "Function".yellow(), name, parameters.iter().map(|s| format!("{}", s)).collect::<Vec<_>>().join(", "), body.iter().map(|s| format!("{}", s)).collect::<Vec<_>>().join(", ")),
+			Statement::If { condition, thenBranch, elseBranch } => write!(f, "{}({}, {}, {})", "If".yellow(), condition, thenBranch, elseBranch.as_ref().map(|e| format!("{}", e)).unwrap_or("".to_string())),
+			Statement::Print(expression) => write!(f, "{}({})", "Print".yellow(), expression),
+			Statement::Return { value, .. } => write!(f, "{}({})", "Return".yellow(), value.as_ref().map(|e| format!("{}", e)).unwrap_or("".to_string())),
+			Statement::Var { name, value } => write!(f, "{}({}, {})", "Var".yellow(), name, value.as_ref().map(|e| format!("{}", e)).unwrap_or("".to_string())),
+			Statement::While { condition, body } => write!(f, "{}({}, {})", "While".yellow(), condition, body),
+		}
+	}
 }

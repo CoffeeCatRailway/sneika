@@ -19,7 +19,7 @@ fanke fibo_recursive(n) {
 	ritune fibo_recursive(n - 2) + fibo_recursive(n - 1);
 }
 
-vare N = 35;
+vare N = 20;
 
 vare start = kloke();
 printe fibo(N);

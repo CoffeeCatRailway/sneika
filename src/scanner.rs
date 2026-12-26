@@ -1,35 +1,7 @@
 use crate::error::{SneikaResult, SneikaError};
 use crate::literal::Literal;
 use crate::token::{Token, TokenType};
-use std::collections::HashMap;
 use std::rc::Rc;
-use std::sync::LazyLock;
-
-static KEYWORDS: LazyLock<HashMap<&'static str, TokenType>> = LazyLock::new(|| HashMap::from([
-	("tru", TokenType::True),
-	("folse", TokenType::False),
-	("nale", TokenType::Null),
-	
-	("atre", TokenType::Or),
-	("ane", TokenType::And),
-	
-	("ife", TokenType::If),
-	("else", TokenType::Else),
-	("ifende", TokenType::IfEnd),
-
-	("fanke", TokenType::Func),
-	("fankende", TokenType::FuncEnd),
-
-	("fo", TokenType::For),
-	("foende", TokenType::ForEnd),
-
-	("wale", TokenType::While),
-	("walende", TokenType::WhileEnd),
-
-	("printe", TokenType::Print),
-	("ritune", TokenType::Return),
-	("vare", TokenType::Var),
-]));
 
 pub struct Scanner {
 	source: String,
@@ -58,7 +30,7 @@ impl Scanner {
 			self.scanToken()?;
 		}
 		
-		self.tokens.push(Token::new(TokenType::EOF, "".to_string(), Rc::new(Literal::Null), self.line));
+		self.tokens.push(Token::new(TokenType::EOF, "".to_string(), self.line));
 		Ok(&self.tokens)
 	}
 	
@@ -72,36 +44,32 @@ impl Scanner {
 		ch
 	}
 	
-	fn addTokenNoLiteral(&mut self, token: TokenType) {
-		self.addToken(token, Literal::Null);
-	}
-	
-	fn addToken(&mut self, token: TokenType, literal: Literal) {
+	fn addToken(&mut self, token: TokenType) {
 		let text = self.source[self.start..self.current].to_string();
-		self.tokens.push(Token::new(token, text, Rc::new(literal), self.line));
+		self.tokens.push(Token::new(token, text, self.line));
 	}
 	
 	fn scanToken(&mut self) -> SneikaResult<()> {
 		let c = self.advance();
 		match c {
-			'(' => self.addTokenNoLiteral(TokenType::ParenOpen),
-			')' => self.addTokenNoLiteral(TokenType::ParenClose),
-			'{' => self.addTokenNoLiteral(TokenType::BraceOpen),
-			'}' => self.addTokenNoLiteral(TokenType::BraceClose),
-			';' => self.addTokenNoLiteral(TokenType::Semicolon),
-			',' => self.addTokenNoLiteral(TokenType::Comma),
-			'.' => self.addTokenNoLiteral(TokenType::Dot),
-			'+' => self.addTokenNoLiteral(TokenType::Plus),
-			'-' => self.addTokenNoLiteral(TokenType::Minus),
-			'*' => self.addTokenNoLiteral(TokenType::Star),
-			'!' => if self.matchChar('=') { self.addTokenNoLiteral(TokenType::NotEqual); } else { self.addTokenNoLiteral(TokenType::Not); },
-			'=' => if self.matchChar('=') { self.addTokenNoLiteral(TokenType::EqualEqual); } else { self.addTokenNoLiteral(TokenType::Equal); },
-			'<' => if self.matchChar('=') { self.addTokenNoLiteral(TokenType::LessEqual); } else { self.addTokenNoLiteral(TokenType::Less); },
-			'>' => if self.matchChar('=') { self.addTokenNoLiteral(TokenType::GreaterEqual); } else { self.addTokenNoLiteral(TokenType::Greater); },
+			'(' => self.addToken(TokenType::ParenOpen),
+			')' => self.addToken(TokenType::ParenClose),
+			'{' => self.addToken(TokenType::BraceOpen),
+			'}' => self.addToken(TokenType::BraceClose),
+			';' => self.addToken(TokenType::Semicolon),
+			',' => self.addToken(TokenType::Comma),
+			'.' => self.addToken(TokenType::Dot),
+			'+' => self.addToken(TokenType::Plus),
+			'-' => self.addToken(TokenType::Minus),
+			'*' => self.addToken(TokenType::Star),
+			'!' => if self.matchChar('=') { self.addToken(TokenType::NotEqual); } else { self.addToken(TokenType::Not); },
+			'=' => if self.matchChar('=') { self.addToken(TokenType::EqualEqual); } else { self.addToken(TokenType::Equal); },
+			'<' => if self.matchChar('=') { self.addToken(TokenType::LessEqual); } else { self.addToken(TokenType::Less); },
+			'>' => if self.matchChar('=') { self.addToken(TokenType::GreaterEqual); } else { self.addToken(TokenType::Greater); },
 			'/' => if self.matchChar('/') {
 				while self.peek() != '\n' && !self.isAtEnd() { self.advance(); }
 			} else {
-				self.addTokenNoLiteral(TokenType::Slash)
+				self.addToken(TokenType::Slash)
 			},
 			
 			' ' | '\r' | '\t' => {},
@@ -109,8 +77,8 @@ impl Scanner {
 			
 			'"' => self.string()?,
 			
-			'|' => if self.matchChar('|') { self.addTokenNoLiteral(TokenType::Or) },
-			'&' => if self.matchChar('&') { self.addTokenNoLiteral(TokenType::And) },
+			'|' => if self.matchChar('|') { self.addToken(TokenType::Or) },
+			'&' => if self.matchChar('&') { self.addToken(TokenType::And) },
 			
 			_ => if self.isDigit(c) {
 				self.number();
@@ -138,7 +106,7 @@ impl Scanner {
 		self.advance();
 		
 		let text = self.source[(self.start + 1)..(self.current - 1)].to_string();
-		self.addToken(TokenType::String, Literal::String(text));
+		self.addToken(TokenType::String(Rc::new(Literal::String(text))));
 		Ok(())
 	}
 	
@@ -152,9 +120,9 @@ impl Scanner {
 			while self.isDigit(self.peek()) {
 				self.advance();
 			}
-			self.addToken(TokenType::Number, Literal::Float(self.source[self.start..self.current].parse::<f64>().unwrap_or(0f64)));
+			self.addToken(TokenType::Number(Rc::new(Literal::Float(self.source[self.start..self.current].parse::<f64>().unwrap_or(0f64)))));
 		} else {
-			self.addToken(TokenType::Number, Literal::Integer(self.source[self.start..self.current].parse::<i64>().unwrap_or(0)));
+			self.addToken(TokenType::Number(Rc::new(Literal::Integer(self.source[self.start..self.current].parse::<i64>().unwrap_or(0i64)))));
 		}
 	}
 	
@@ -164,8 +132,33 @@ impl Scanner {
 		}
 		
 		let text = self.source[self.start..self.current].to_string();
-		let lookup = KEYWORDS.get(text.as_str());
-		self.addTokenNoLiteral(*lookup.unwrap_or(&TokenType::Identifier));
+		let lookup = match text.as_str() {
+			"tru" => TokenType::True,
+			"folse" => TokenType::False,
+			"nale" => TokenType::Null,
+			
+			"atre" => TokenType::Or,
+			"ane" => TokenType::And,
+			
+			"ife" => TokenType::If,
+			"else" => TokenType::Else,
+			"ifende" => TokenType::IfEnd,
+			
+			"fanke" => TokenType::Func,
+			"fankende" => TokenType::FuncEnd,
+			
+			"fo" => TokenType::For,
+			"foende" => TokenType::ForEnd,
+			
+			"wale" => TokenType::While,
+			"walende" => TokenType::WhileEnd,
+			
+			"printe" => TokenType::Print,
+			"ritune" => TokenType::Return,
+			"vare" => TokenType::Var,
+			_ => TokenType::Identifier,
+		};
+		self.addToken(lookup);
 	}
 	
 	fn matchChar(&mut self, c: char) -> bool {

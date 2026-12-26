@@ -1,6 +1,7 @@
 use crate::callable::Callable;
 use std::fmt::Display;
 use std::ops::{Add, Div, Mul, Neg, Not, Sub};
+use colored::Colorize;
 
 #[derive(Debug, Clone, PartialEq, PartialOrd)]
 pub enum Literal {
@@ -15,11 +16,11 @@ pub enum Literal {
 impl Display for Literal {
 	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
 		match self {
-			Literal::String(s) => write!(f, "{}", s),
-			Literal::Integer(i) => write!(f, "{}", i),
-			Literal::Float(fl) => write!(f, "{}", fl),
-			Literal::Boolean(b) => write!(f, "{}", b),
-			Literal::Null => write!(f, "nale"),
+			Literal::String(s) => write!(f, "{}", s.green()),
+			Literal::Integer(i) => write!(f, "{}", format!("{}", i).green()),
+			Literal::Float(fl) => write!(f, "{}", format!("{}", fl).green()),
+			Literal::Boolean(b) => write!(f, "{}", format!("{}", b).green()),
+			Literal::Null => write!(f, "{}", "nale".green()),
 			Literal::Callable(c) => write!(f, "{}", c),
 		}
 	}

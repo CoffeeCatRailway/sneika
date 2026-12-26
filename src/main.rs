@@ -16,7 +16,19 @@ use crate::scanner::Scanner;
 use std::io::Write;
 use std::process::exit;
 use std::{env, fs, io};
+use colored::Colorize;
 use crate::error::SneikaResult;
+
+static PRINT_DEBUG: bool = false;
+
+#[macro_export]
+macro_rules! printDebug {
+    ($($arg:tt)*) => {
+        if crate::PRINT_DEBUG {
+            println!($($arg)*);
+        }
+    };
+}
 
 struct Sneika {
     interpreter: Interpreter,
@@ -77,7 +89,7 @@ impl Sneika {
         match self.run(source) {
             Ok(_) => (),
             Err(error) => {
-                eprintln!("{}", error);
+                eprintln!("{}", format!("{}", error).red());
                 // exit(1);
             },
         }
@@ -86,7 +98,7 @@ impl Sneika {
     fn run(&mut self, source: &str) -> SneikaResult<()> {
         let mut scanner = Scanner::new(source.to_string());
         let tokens = scanner.scanTokens()?;
-        let mut parser = Parser::new(tokens.clone());
+        let mut parser = Parser::new(tokens);
         let statements = parser.parse()?;
         
         let scopes = resolver::resolve(&statements)?;

@@ -56,7 +56,7 @@ impl Interpreter {
 				let left = self.evaluate(left)?.as_ref().clone();
 				let right = self.evaluate(right)?.as_ref().clone();
 				
-				Rc::new(match operator.tokenType {
+				Rc::new(match operator {
 					TokenType::Minus => left - right,
 					TokenType::Slash => left / right,
 					TokenType::Star => left * right,
@@ -70,7 +70,7 @@ impl Interpreter {
 					_ => Literal::Null,
 				})
 			},
-			Expression::Call { callee, paren, arguments } => {
+			Expression::Call { callee, arguments } => {
 				let callee = self.evaluate(callee)?;
 				
 				return if let &Literal::Callable(ref callable) = &*callee {
@@ -79,12 +79,12 @@ impl Interpreter {
 						.collect::<SneikaResult<Vec<_>>>()?;
 					
 					if callable.arity() != arguments.len() {
-						Err(SneikaError::Interpreter(paren.line, format!("Expected {} arguments but got {}.", callable.arity(), arguments.len())))
+						Err(SneikaError::Interpreter(0, format!("Expected {} arguments but got {}.", callable.arity(), arguments.len())))
 					} else {
 						Ok(callable.call(self, &arguments)?)
 					}
 				} else {
-					Err(SneikaError::Interpreter(paren.line, "Can only call functions.".to_string()))
+					Err(SneikaError::Interpreter(0, "Can only call functions.".to_string()))
 				}
 			},
 			Expression::Grouping(expression) => self.evaluate(expression)?,
@@ -94,7 +94,7 @@ impl Interpreter {
 				
 				match left.deref() {
 					Literal::Boolean(leftV) => {
-						if operator.tokenType == TokenType::Or {
+						if *operator == TokenType::Or {
 							if *leftV { return Ok(left) }
 						} else {
 							if !leftV { return Ok(left) }
@@ -107,7 +107,7 @@ impl Interpreter {
 			},
 			Expression::Unary { operator, right } => {
 				let right = self.evaluate(right)?;
-				match operator.tokenType {
+				match operator {
 					TokenType::Minus => Rc::new(-(*right).clone()),
 					TokenType::Not => Rc::new(!(*right).clone()),
 					_ => Rc::new(Literal::Null),

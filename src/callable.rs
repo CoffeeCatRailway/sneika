@@ -9,6 +9,7 @@ use std::fmt::Display;
 use std::process::exit;
 use std::rc::Rc;
 use std::time::SystemTime;
+use colored::Colorize;
 
 #[derive(Clone, Debug)]
 pub enum Callable {
@@ -22,11 +23,11 @@ pub enum Callable {
 impl Display for Callable {
 	fn fmt(&self, fmt: &mut std::fmt::Formatter) -> std::fmt::Result {
 		write!(fmt, "<fanke {}>", match self {
-			Callable::NativeClock => "native_kloke".to_string(),
-			Callable::NativeExit(_) => "native_eksite(kode)".to_string(),
+			Callable::NativeClock => "native_kloke".purple().to_string(),
+			Callable::NativeExit(_) => "native_eksite(kode)".purple().to_string(),
 			Callable::Function { name, parameters, .. } => {
 				let parameters = parameters.join(", ");
-				format!("{}({})", name.lexeme.clone(), parameters)
+				format!("{}({})", name.lexeme.clone().yellow(), parameters.green())
 			},
 		})
 	}

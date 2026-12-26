@@ -75,9 +75,9 @@ impl Resolver {
                 }
             },
             Statement::Print(expression) => self.resolveExpression(expression)?,
-            Statement::Return { keyword, value } => {
+            Statement::Return { line, value } => {
                 if self.currentFunction == FunctionType::None {
-                    return Err(SneikaError::Resolver(keyword.line, "Can't return outside of a function.".to_string()));
+                    return Err(SneikaError::Resolver(*line, "Can't return outside of a function.".to_string()));
                 }
                 if let Some(value) = value {
                     self.resolveExpression(value)?;

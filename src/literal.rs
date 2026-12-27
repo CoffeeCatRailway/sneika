@@ -4,7 +4,7 @@ use std::fmt::Display;
 use std::ops::{Add, Div, Mul, Neg, Not, Sub};
 use colored::Colorize;
 
-#[derive(Debug, Clone, PartialEq)]
+#[derive(Debug, Clone)]
 pub enum Literal {
 	String(String),
 	Integer(i64),
@@ -27,10 +27,34 @@ impl Display for Literal {
 	}
 }
 
+impl PartialEq for Literal {
+	fn eq(&self, other: &Self) -> bool {
+		match (self, other) {
+			(Literal::String(l), Literal::String(r)) => l == r,
+			
+			(Literal::String(l), Literal::Integer(r)) => l.len() == ((*r) as usize),
+			(Literal::Integer(l), Literal::String(r)) => ((*l) as usize) == r.len(),
+			
+			(Literal::Integer(l), Literal::Integer(r)) => l == r,
+			(Literal::Float(l), Literal::Float(r)) => l == r,
+			
+			(Literal::Boolean(l), Literal::Boolean(r)) => l == r,
+			(Literal::Null, Literal::Null) => true,
+			
+			(Literal::Callable(l), Literal::Callable(r)) => l == r,
+			
+			(_, _) => false,
+		}
+	}
+}
+
 impl PartialOrd for Literal {
 	fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
 		match (self, other) {
 			(Literal::String(l), Literal::String(r)) => l.partial_cmp(r),
+			
+			(Literal::String(l), Literal::Integer(r)) => l.len().partial_cmp(&((*r) as usize)),
+			(Literal::Integer(l), Literal::String(r)) => ((*l) as usize).partial_cmp(&r.len()),
 			
 			(Literal::Integer(l), Literal::Integer(r)) => l.partial_cmp(r),
 			(Literal::Float(l), Literal::Float(r)) => l.partial_cmp(r),
@@ -63,6 +87,9 @@ impl Add for Literal {
 			(Literal::Float(l), Literal::Float(r)) => Literal::Float(l + r),
 			(Literal::Integer(l), Literal::Float(r)) => Literal::Float((l as f64) + r),
 			(Literal::Float(l), Literal::Integer(r)) => Literal::Float(l + (r as f64)),
+			
+			(Literal::String(l), Literal::Callable(r)) => Literal::String(format!("{}{}", l, r)),
+			(Literal::Callable(l), Literal::String(r)) => Literal::String(format!("{}{}", l, r)),
 			
 			(_, _) => Literal::Null,
 		}

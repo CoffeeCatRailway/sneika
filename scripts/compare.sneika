@@ -1,0 +1,25 @@
+vare str = "length 8";
+
+printe "str == str = " + (str == str);
+printe "";
+printe "str = '" + str + "'";
+printe "str < 9 = " + (str < 9);
+printe "str == 8 = " + (str == 8);
+printe "str > 7 = " + (str > 7);
+printe "";
+printe "1 == 1 = " + (1 == 1);
+printe "1.1 == 1.1 = " + (1.1 == 1.1);
+printe "";
+printe "tru == tru = " + (tru == tru);
+printe "nale == nale = " + (nale == nale);
+printe "";
+
+fanke a() {
+	printe str;
+}
+fanke b() {
+	printe str;
+}
+
+printe a + " == " + a + " = " + (a == a);
+printe a + " == " + b + " = " + (a == b);

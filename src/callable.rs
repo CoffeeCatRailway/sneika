@@ -40,8 +40,14 @@ impl PartialEq for Callable {
 }
 
 impl PartialOrd for Callable {
-	fn partial_cmp(&self, _: &Self) -> Option<Ordering> {
-		None
+	fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+		match (self, other) {
+			(Callable::NativeFunction { arity: arityA, .. }, Callable::NativeFunction { arity: arityB, .. }) => arityA.partial_cmp(arityB),
+			(Callable::NativeFunction { arity, .. }, Callable::Function { parameters, .. }) => arity.partial_cmp(&parameters.len()),
+			(Callable::Function { parameters, .. }, Callable::NativeFunction { arity, .. }) => parameters.len().partial_cmp(&arity),
+			(Callable::Function { parameters: parametersA, .. }, Callable::Function { parameters: parametersB, .. }) => parametersA.len().partial_cmp(&parametersB.len()),
+			// (_, _) => None,
+		}
 	}
 }
 

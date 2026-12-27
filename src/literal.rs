@@ -63,6 +63,8 @@ impl PartialOrd for Literal {
 			
 			(Literal::Boolean(l), Literal::Boolean(r)) => l.partial_cmp(r),
 			
+			(Literal::Callable(l), Literal::Callable(r)) => l.partial_cmp(r),
+			
 			(_, _) => None,
 		}
 	}

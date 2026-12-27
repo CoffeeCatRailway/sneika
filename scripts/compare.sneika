@@ -17,9 +17,10 @@ printe "";
 fanke a() {
 	printe str;
 }
-fanke b() {
-	printe str;
+fanke b(s) {
+	printe s;
 }
 
 printe a + " == " + a + " = " + (a == a);
 printe a + " == " + b + " = " + (a == b);
+printe a + " > " + b + " = " + (a > b);

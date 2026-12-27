@@ -6,7 +6,10 @@ use crate::token::{Expression, Id, Statement, TokenType};
 use std::cell::RefCell;
 use std::collections::HashMap;
 use std::ops::Deref;
+use std::process::exit;
 use std::rc::Rc;
+use std::time::SystemTime;
+use colored::Colorize;
 use crate::resolver::Depth;
 
 pub struct Interpreter {
@@ -18,8 +21,28 @@ pub struct Interpreter {
 impl Interpreter {
 	pub fn new() -> Interpreter {
 		let globals = Rc::new(RefCell::new(Environment::new()));
-		globals.borrow_mut().define("kloke", Rc::new(Literal::Callable(Box::new(Callable::NativeClock))));
-		globals.borrow_mut().define("eksite", Rc::new(Literal::Callable(Box::new(Callable::NativeExit(0))))); // todo: exit code
+		
+		globals.borrow_mut().define("kloke", Rc::new(Literal::Callable(Box::new(Callable::NativeFunction {
+			name: "kloke".to_string(),
+			arity: 0,
+			fun: |_| {
+				let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap();
+				Some(Rc::new(Literal::Float(now.as_secs_f64())))
+			}
+		}))));
+		globals.borrow_mut().define("eksite", Rc::new(Literal::Callable(Box::new(Callable::NativeFunction {
+			name: "eksite".to_string(),
+			arity: 1,
+			fun: |args| {
+				if let Literal::Integer(i) = *args[0] {
+					exit(i as i32);
+				} else {
+					println!("{}", "Error: 'eksite' was passed a non-integer argument".red());
+				}
+				None
+			}
+		}))));
+		
 		Interpreter {
 			scopes: HashMap::new(),
 			globals: globals.clone(),

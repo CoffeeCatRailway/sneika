@@ -6,25 +6,21 @@ use crate::token::{Statement, Token};
 use std::cell::RefCell;
 use std::cmp::Ordering;
 use std::fmt::Display;
-use std::process::exit;
 use std::rc::Rc;
-use std::time::SystemTime;
 use colored::Colorize;
 
 #[derive(Clone, Debug)]
 pub enum Callable {
-	// native
-	NativeClock,
-	NativeExit(i64),
-	// dynamic
+	NativeFunction { name: String, arity: usize, fun: fn(&Vec<Rc<Literal>>) -> Option<Rc<Literal>> },
 	Function { name: Token, parameters: Rc<Vec<String>>, body: Rc<Vec<Statement>>, closure: Rc<RefCell<Environment>> },
 }
 
 impl Display for Callable {
 	fn fmt(&self, fmt: &mut std::fmt::Formatter) -> std::fmt::Result {
 		write!(fmt, "<fanke {}>", match self {
-			Callable::NativeClock => "native_kloke".purple().to_string(),
-			Callable::NativeExit(_) => "native_eksite(kode)".purple().to_string(),
+			Callable::NativeFunction { name, arity, .. } => {
+				format!("{}({})", name.purple(), format!("{} parameters", arity).green())
+			},
 			Callable::Function { name, parameters, .. } => {
 				let parameters = parameters.join(", ");
 				format!("{}({})", name.lexeme.clone().yellow(), parameters.green())
@@ -36,8 +32,7 @@ impl Display for Callable {
 impl PartialEq for Callable {
 	fn eq(&self, other: &Self) -> bool {
 		match (self, other) {
-			(Callable::NativeClock, Callable::NativeClock) => true,
-			(Callable::NativeExit(codeA), Callable::NativeExit(codeB)) => codeA == codeB,
+			(Callable::NativeFunction { name: nameA, .. }, Callable::NativeFunction { name: nameB, ..}) => nameA == nameB,
 			(Callable::Function { name: nameA, .. }, Callable::Function { name: nameB, ..}) => nameA == nameB,
 			_ => false,
 		}
@@ -53,21 +48,20 @@ impl PartialOrd for Callable {
 impl Callable {
 	pub fn arity(&self) -> usize {
 		match self {
-			Callable::NativeClock => 0,
-			Callable::NativeExit(_) => 1,
+			Callable::NativeFunction { arity, .. } => *arity,
 			Callable::Function { parameters, .. } => parameters.len(),
 		}
 	}
 	
 	pub fn call(&self, interpreter: &mut Interpreter, arguments: &Vec<Rc<Literal>>) -> SneikaResult<Rc<Literal>> {
 		match self {
-			Callable::NativeClock => {
-				let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap();
-				Ok(Rc::new(Literal::Float(now.as_secs_f64())))
+			Callable::NativeFunction { fun, .. } => {
+				let result = fun(arguments);
+				match result {
+					Some(l) => Ok(l.clone()),
+					None => Ok(Rc::from(Literal::Null)),
+				}
 			},
-			Callable::NativeExit(code) => {
-				exit(*code as i32);
-			}
 			Callable::Function { parameters, body, closure, .. } => {
 				let mut environment = Environment::withEnclosing(closure.clone());
 				parameters.iter()

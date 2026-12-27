@@ -1,9 +1,10 @@
+use std::cmp::Ordering;
 use crate::callable::Callable;
 use std::fmt::Display;
 use std::ops::{Add, Div, Mul, Neg, Not, Sub};
 use colored::Colorize;
 
-#[derive(Debug, Clone, PartialEq, PartialOrd)]
+#[derive(Debug, Clone, PartialEq)]
 pub enum Literal {
 	String(String),
 	Integer(i64),
@@ -22,6 +23,23 @@ impl Display for Literal {
 			Literal::Boolean(b) => write!(f, "{}", format!("{}", b).green()),
 			Literal::Null => write!(f, "{}", "nale".green()),
 			Literal::Callable(c) => write!(f, "{}", c),
+		}
+	}
+}
+
+impl PartialOrd for Literal {
+	fn partial_cmp(&self, other: &Self) -> Option<Ordering> {
+		match (self, other) {
+			(Literal::String(l), Literal::String(r)) => l.partial_cmp(r),
+			
+			(Literal::Integer(l), Literal::Integer(r)) => l.partial_cmp(r),
+			(Literal::Float(l), Literal::Float(r)) => l.partial_cmp(r),
+			(Literal::Integer(l), Literal::Float(r)) => (*l as f64).partial_cmp(r),
+			(Literal::Float(l), Literal::Integer(r)) => l.partial_cmp(&(*r as f64)),
+			
+			(Literal::Boolean(l), Literal::Boolean(r)) => l.partial_cmp(r),
+			
+			(_, _) => None,
 		}
 	}
 }

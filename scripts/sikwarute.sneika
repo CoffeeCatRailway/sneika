@@ -1,11 +1,31 @@
-vare a = 2.0;
-vare b = 1.0;
-vare stepes = 10;
+//vare a = 2.0;
+//vare b = 1.0;
+//vare stepes = 10;
+//
+//printe "stepes " + stepes;
+//fo (vare i = 0; i < stepes; i=i+1) {
+//	b = 0.5 * (b + (a/b));
+//	//printe b;
+//}
+//
+//printe "sikwarute(" + a + ") ~= " + b;
 
-printe "stepes " + stepes;
-fo (vare i = 0; i < stepes; i=i+1) {
-	b = 0.5 * (b + (a/b));
-	//printe b;
+fanke skarute(n, stepes) {
+	vare b = 1.0;
+	fo (vare i = 0; i < stepes; i=i+1) {
+		b = 0.5 * (b + (n / b));
+	}
+	ritune b;
 }
 
-printe "sikwarute(" + a + ") ~= " + b;
+vare n = 16.0;
+vare stepes = 20;
+//printe "sikwarute " + n + " = " + skarute(n, stepes);
+//n = 4.0;
+//printe "sikwarute " + n + " = " + skarute(n, stepes);
+
+wale (n > 2) {
+	vare m = skarute(n, stepes);
+	printe "sikwarute " + n + " = " + m;
+	n = m;
+}

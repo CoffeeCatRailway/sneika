@@ -16,16 +16,16 @@ pub enum Callable {
 }
 
 impl Display for Callable {
-	fn fmt(&self, fmt: &mut std::fmt::Formatter) -> std::fmt::Result {
-		write!(fmt, "<fanke {}>", match self {
+	fn fmt(&self, f: &mut std::fmt::Formatter) -> std::fmt::Result {
+		write!(f, "{}", format!("<fanke {}>", match self {
 			Callable::NativeFunction { name, arity, .. } => {
-				format!("{}({})", name.purple(), format!("{} parameters", arity).green())
+				format!("{}({} parameters)", name.purple(), arity)
 			},
 			Callable::Function { name, parameters, .. } => {
 				let parameters = parameters.join(", ");
 				format!("{}({})", name.lexeme.clone().yellow(), parameters.green())
 			},
-		})
+		}).green())
 	}
 }
 

@@ -1,6 +1,6 @@
 use std::cmp::Ordering;
 use crate::callable::Callable;
-use std::fmt::Display;
+use std::fmt::{Display, Formatter};
 use std::ops::{Add, Div, Mul, Neg, Not, Sub};
 use colored::Colorize;
 
@@ -15,7 +15,7 @@ pub enum Literal {
 }
 
 impl Display for Literal {
-	fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+	fn fmt(&self, f: &mut Formatter<'_>) -> std::fmt::Result {
 		match self {
 			Literal::String(s) => write!(f, "{}", s.green()),
 			Literal::Integer(i) => write!(f, "{}", format!("{}", i).green()),

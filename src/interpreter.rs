@@ -22,50 +22,43 @@ impl Interpreter {
 	pub fn new() -> Interpreter {
 		let globals = Rc::new(RefCell::new(Environment::new()));
 		
-		globals.borrow_mut().define(&Rc::new("kloke".to_string()), Rc::new(Literal::Callable(Rc::new(Callable::NativeFunction {
-			name: Rc::new("kloke".to_string()),
-			arity: 0,
-			fun: |_| {
-				let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap();
-				Some(Rc::new(Literal::Float(now.as_secs_f64())))
+		let defineNativeFunc = |name: &str, arity: usize, fun: fn(&Vec<Rc<Literal>>) -> Option<Rc<Literal>>| {
+			let name = Rc::new(name.to_string());
+			globals.borrow_mut().define(&name, Rc::new(Literal::Callable(Rc::new(Callable::NativeFunction {
+				name: name.clone(),
+				arity,
+				fun
+			}))))
+		};
+		
+		defineNativeFunc("kloke", 0, |_| {
+			let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap();
+			Some(Rc::new(Literal::Float(now.as_secs_f64())))
+		});
+		defineNativeFunc("eksi", 1, |args| {
+			if let Literal::Integer(i) = *args[0] {
+				exit(i as i32);
+			} else {
+				println!("{}", "Error: 'eksi' was passed a non-integer argument".red());
 			}
-		}))));
-		globals.borrow_mut().define(&Rc::new("eksi".to_string()), Rc::new(Literal::Callable(Rc::new(Callable::NativeFunction {
-			name: Rc::new("eksi".to_string()),
-			arity: 1,
-			fun: |args| {
-				if let Literal::Integer(i) = *args[0] {
-					exit(i as i32);
-				} else {
-					println!("{}", "Error: 'eksi' was passed a non-integer argument".red());
-				}
-				None
+			None
+		});
+		defineNativeFunc("intege", 1, |args| {
+			if let Literal::Float(f) = *args[0] {
+				Some(Rc::new(Literal::Integer(f.floor() as i64)))
+			} else {
+				println!("{}", "Error: 'intege' was passed a non-decimal argument".red());
+				Some(Rc::new(Literal::Integer(0)))
 			}
-		}))));
-		globals.borrow_mut().define(&Rc::new("intege".to_string()), Rc::new(Literal::Callable(Rc::new(Callable::NativeFunction {
-			name: Rc::new("intege".to_string()),
-			arity: 1,
-			fun: |args| {
-				if let Literal::Float(f) = *args[0] {
-					Some(Rc::new(Literal::Integer(f.floor() as i64)))
-				} else {
-					println!("{}", "Error: 'intege' was passed a non-decimal argument".red());
-					Some(Rc::new(Literal::Integer(0)))
-				}
+		});
+		defineNativeFunc("desima", 1, |args| {
+			if let Literal::Integer(i) = *args[0] {
+				Some(Rc::new(Literal::Float(i as f64)))
+			} else {
+				println!("{}", "Error: 'desima' was passed a non-decimal argument".red());
+				Some(Rc::new(Literal::Float(0.0)))
 			}
-		}))));
-		globals.borrow_mut().define(&Rc::new("desima".to_string()), Rc::new(Literal::Callable(Rc::new(Callable::NativeFunction {
-			name: Rc::new("desima".to_string()),
-			arity: 1,
-			fun: |args| {
-				if let Literal::Integer(i) = *args[0] {
-					Some(Rc::new(Literal::Float(i as f64)))
-				} else {
-					println!("{}", "Error: 'desima' was passed a non-decimal argument".red());
-					Some(Rc::new(Literal::Float(0.0)))
-				}
-			}
-		}))));
+		});
 		
 		Interpreter {
 			scopes: HashMap::new(),

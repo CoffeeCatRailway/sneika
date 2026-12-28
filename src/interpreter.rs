@@ -44,18 +44,28 @@ impl Interpreter {
 			None
 		});
 		defineNativeFunc("intege", 1, |args| {
-			if let Literal::Float(f) = *args[0] {
+			if let Literal::String(s) = (*args[0]).clone() {
+				Some(Rc::new(Literal::Integer(s.parse::<i64>().unwrap_or(0))))
+			} else if let Literal::Integer(i) = *args[0] {
+				Some(Rc::new(Literal::Integer(i)))
+			} else if let Literal::Float(f) = *args[0] {
 				Some(Rc::new(Literal::Integer(f.floor() as i64)))
+			} else if let Literal::Boolean(b) = *args[0] {
+				Some(Rc::new(Literal::Integer(if b { 1 } else { 0 })))
 			} else {
-				println!("{}", "Error: 'intege' was passed a non-decimal argument".red());
 				Some(Rc::new(Literal::Integer(0)))
 			}
 		});
 		defineNativeFunc("desima", 1, |args| {
-			if let Literal::Integer(i) = *args[0] {
+			if let Literal::String(s) = (*args[0]).clone() {
+				Some(Rc::new(Literal::Float(s.parse::<f64>().unwrap_or(0.0))))
+			} else if let Literal::Integer(i) = *args[0] {
 				Some(Rc::new(Literal::Float(i as f64)))
+			} else if let Literal::Float(f) = *args[0] {
+				Some(Rc::new(Literal::Float(f)))
+			} else if let Literal::Boolean(b) = *args[0] {
+				Some(Rc::new(Literal::Float(if b { 1.0 } else { 0.0 })))
 			} else {
-				println!("{}", "Error: 'desima' was passed a non-decimal argument".red());
 				Some(Rc::new(Literal::Float(0.0)))
 			}
 		});

@@ -120,9 +120,9 @@ impl Scanner {
 			while self.isDigit(self.peek()) {
 				self.advance();
 			}
-			self.addToken(TokenType::Number(Rc::new(Literal::Float(self.source[self.start..self.current].parse::<f64>().unwrap_or(0f64)))));
+			self.addToken(TokenType::Number(Rc::new(Literal::Float(self.source[self.start..self.current].parse::<f64>().unwrap_or(0.0)))));
 		} else {
-			self.addToken(TokenType::Number(Rc::new(Literal::Integer(self.source[self.start..self.current].parse::<i64>().unwrap_or(0i64)))));
+			self.addToken(TokenType::Number(Rc::new(Literal::Integer(self.source[self.start..self.current].parse::<i64>().unwrap_or(0)))));
 		}
 	}
 	

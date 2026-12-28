@@ -1,3 +1,9 @@
+printe "'0.9' = " + intege("0.9");
+printe "0 = " + intege(0);
+printe "0.1 = " + intege(0.1);
+printe "tru = " + intege(tru);
+printe "folse = " + intege(folse);
+
 vare state = kloke();
 fo (vare i = 0; i < 1000000; i=i+1) {}
 printe (kloke() - state) + " sekonde";

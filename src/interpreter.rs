@@ -36,37 +36,74 @@ impl Interpreter {
 			Some(Rc::new(Literal::Float(now.as_secs_f64())))
 		});
 		defineNativeFunc("eksi", 1, |args| {
-			if let Literal::Integer(i) = *args[0] {
-				exit(i as i32);
-			} else {
-				println!("{}", "Error: 'eksi' was passed a non-integer argument".red());
+			match args[0].as_ref() {
+				Literal::Integer(i) => exit(*i as i32),
+				_ => {
+					println!("{}", "Error: 'eksi' was passed a non-integer argument".red());
+					None
+				}
 			}
-			None
 		});
 		defineNativeFunc("intege", 1, |args| {
-			if let Literal::String(s) = (*args[0]).clone() {
-				Some(Rc::new(Literal::Integer(s.parse::<i64>().unwrap_or(0))))
-			} else if let Literal::Integer(i) = *args[0] {
-				Some(Rc::new(Literal::Integer(i)))
-			} else if let Literal::Float(f) = *args[0] {
-				Some(Rc::new(Literal::Integer(f.floor() as i64)))
-			} else if let Literal::Boolean(b) = *args[0] {
-				Some(Rc::new(Literal::Integer(if b { 1 } else { 0 })))
-			} else {
-				Some(Rc::new(Literal::Integer(0)))
+			match args[0].as_ref() {
+				Literal::String(s) => Some(Rc::new(Literal::Integer(s.parse::<i64>().unwrap_or(0)))),
+				Literal::Integer(i) => Some(Rc::new(Literal::Integer(*i))),
+				Literal::Float(f) => Some(Rc::new(Literal::Integer(f.floor() as i64))),
+				Literal::Boolean(b) => Some(Rc::new(Literal::Integer(if *b { 1 } else { 0 }))),
+				_ => Some(Rc::new(Literal::Integer(0))),
 			}
 		});
 		defineNativeFunc("desima", 1, |args| {
-			if let Literal::String(s) = (*args[0]).clone() {
-				Some(Rc::new(Literal::Float(s.parse::<f64>().unwrap_or(0.0))))
-			} else if let Literal::Integer(i) = *args[0] {
-				Some(Rc::new(Literal::Float(i as f64)))
-			} else if let Literal::Float(f) = *args[0] {
-				Some(Rc::new(Literal::Float(f)))
-			} else if let Literal::Boolean(b) = *args[0] {
-				Some(Rc::new(Literal::Float(if b { 1.0 } else { 0.0 })))
-			} else {
-				Some(Rc::new(Literal::Float(0.0)))
+			match args[0].as_ref() {
+				Literal::String(s) => Some(Rc::new(Literal::Float(s.parse::<f64>().unwrap_or(0.0)))),
+				Literal::Integer(i) => Some(Rc::new(Literal::Float(*i as f64))),
+				Literal::Float(f) => Some(Rc::new(Literal::Float(*f))),
+				Literal::Boolean(b) => Some(Rc::new(Literal::Float(if *b { 1.0 } else { 0.0 }))),
+				_ => Some(Rc::new(Literal::Float(0.0))),
+			}
+		});
+		defineNativeFunc("smole", 2, |args| {
+			let l = args[0].as_ref();
+			let r = args[1].as_ref();
+			match (l, r) {
+				(Literal::Integer(l), Literal::Integer(r)) => {
+					Some(Rc::new(Literal::Integer(*l.min(r))))
+				},
+				(Literal::Integer(l), Literal::Float(r)) => {
+					Some(Rc::new(Literal::Float((*l as f64).min(*r))))
+				},
+				(Literal::Float(l), Literal::Integer(r)) => {
+					Some(Rc::new(Literal::Float(l.min(*r as f64))))
+				},
+				(Literal::Float(l), Literal::Float(r)) => {
+					Some(Rc::new(Literal::Float(l.min(*r))))
+				},
+				(_, _) => {
+					println!("{}", "Error: 'smole' was passed a non-numerical argument".red());
+					None
+				},
+			}
+		});
+		defineNativeFunc("biale", 2, |args| {
+			let l = args[0].as_ref();
+			let r = args[1].as_ref();
+			match (l, r) {
+				(Literal::Integer(l), Literal::Integer(r)) => {
+					Some(Rc::new(Literal::Integer(*l.max(r))))
+				},
+				(Literal::Integer(l), Literal::Float(r)) => {
+					Some(Rc::new(Literal::Float((*l as f64).max(*r))))
+				},
+				(Literal::Float(l), Literal::Integer(r)) => {
+					Some(Rc::new(Literal::Float(l.max(*r as f64))))
+				},
+				(Literal::Float(l), Literal::Float(r)) => {
+					Some(Rc::new(Literal::Float(l.max(*r))))
+				},
+				(_, _) => {
+					println!("{}", "Error: 'biale' was passed a non-numerical argument".red());
+					None
+				},
 			}
 		});
 		

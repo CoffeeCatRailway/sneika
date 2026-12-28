@@ -3,6 +3,10 @@ printe "0 = " + intege(0);
 printe "0.1 = " + intege(0.1);
 printe "povi = " + intege(povi);
 printe "no = " + intege(no);
+printe "";
+printe "sole(2, 3) = " + smole(2, 3);
+printe "biale(2.6, 3) = " + biale(2.6, 3);
+printe "";
 
 vare state = kloke();
 fo (vare i = 0; i < 1000000; i=i+1) {}

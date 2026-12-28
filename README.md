@@ -17,8 +17,8 @@ Any marked with '*' are to be implemented
 |else|else|false|no|exit(integer)|eksi(intege)|
 |if end|ifende*|null|nale|int(v)|intege(v)|
 |function|fanke|||float(v)|desima(v)|
-|function end|fankende*|
-|for|fo|
+|function end|fankende*|||min(a, b)|smole(a, b)|
+|for|fo|||max(a, b)|biale(a, b)|
 |for end|foende*|
 |while|wale|
 |while end|walende*|

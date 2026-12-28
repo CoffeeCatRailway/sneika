@@ -30,14 +30,14 @@ impl Interpreter {
 				Some(Rc::new(Literal::Float(now.as_secs_f64())))
 			}
 		}))));
-		globals.borrow_mut().define("eksite", Rc::new(Literal::Callable(Box::new(Callable::NativeFunction {
-			name: "eksite".to_string(),
+		globals.borrow_mut().define("eksi", Rc::new(Literal::Callable(Box::new(Callable::NativeFunction {
+			name: "eksi".to_string(),
 			arity: 1,
 			fun: |args| {
 				if let Literal::Integer(i) = *args[0] {
 					exit(i as i32);
 				} else {
-					println!("{}", "Error: 'eksite' was passed a non-integer argument".red());
+					println!("{}", "Error: 'eksi' was passed a non-integer argument".red());
 				}
 				None
 			}

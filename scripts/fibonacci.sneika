@@ -26,7 +26,7 @@ printe fibo(N);
 printe "fibo took " + (kloke() - start) + " seconds";
 
 vare total = 0.0;
-vare steps = 10;
+vare steps = 2;
 
 fo (vare i = 0; i < steps; i=i+1) {
 	start = kloke();

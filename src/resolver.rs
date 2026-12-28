@@ -77,7 +77,7 @@ impl Resolver {
             Statement::Print(expression) => self.resolveExpression(expression)?,
             Statement::Return { line, value } => {
                 if self.currentFunction == FunctionType::None {
-                    return Err(SneikaError::Resolver(*line, "Can't return outside of a function.".to_string()));
+                    return Err(SneikaError::Resolver(Some(*line), "Can't return outside of a function.".to_string()));
                 }
                 if let Some(value) = value {
                     self.resolveExpression(value)?;
@@ -124,7 +124,7 @@ impl Resolver {
             Expression::Variable { id, name } => {
                 if let Some(scope) = self.scopes.last() {
                     if !(*scope.get(&name.lexeme).unwrap_or(&true)) {
-                        return Err(SneikaError::Resolver(name.line, "Can't read local variable in it's own initializer.".to_string()));
+                        return Err(SneikaError::Resolver(Some(name.line), "Can't read local variable in it's own initializer.".to_string()));
                     }
                 }
                 self.resolveLocal(*id, name);

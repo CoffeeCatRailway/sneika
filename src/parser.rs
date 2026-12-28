@@ -159,10 +159,10 @@ impl<'a> Parser<'a> {
 					printDebug!("{} {}", "> var:".cyan(), statement);
 					Ok(statement)
 				},
-				_ => Err(SneikaError::Parser(token.line, "Expected variable name after 'vare'".to_string()))
+				_ => Err(SneikaError::Parser(Some(token.line), "Expected variable name after 'vare'".to_string()))
 			}
 		} else {
-			Err(SneikaError::Parser(line, "Expected variable name after 'vare'".to_string()))
+			Err(SneikaError::Parser(Some(line), "Expected variable name after 'vare'".to_string()))
 		}
 	}
 	
@@ -418,7 +418,7 @@ impl<'a> Parser<'a> {
 					self.consume(TokenType::ParenClose, "Expected ')' after expression")?;
 					Expression::Grouping(Box::new(expression))
 				}
-				_ => { return Err(SneikaError::Parser(token.line, format!("Expected expression but got '{}'", token.lexeme))); },
+				_ => { return Err(SneikaError::Parser(Some(token.line), format!("Expected expression but got '{}'", token.lexeme))); },
 			};
 			printDebug!("{} {}", "> primary:".blue(), expression);
 			Ok(expression)
@@ -434,7 +434,7 @@ impl<'a> Parser<'a> {
 				Ok(token)
 			} else {
 				printDebug!("{} {}", "> consume:".magenta(), token);
-				Err(SneikaError::Parser(token.line, format!("{} Got '{}'", message, token.lexeme)))
+				Err(SneikaError::Parser(Some(token.line), format!("{} Got '{}'", message, token.lexeme)))
 			}
 		} else {
 			printDebug!("{}", "> consume:".magenta());
@@ -450,8 +450,8 @@ impl<'a> Parser<'a> {
 		self.tokensIter.peek().map(|t| *tokenType == t.tokenType).unwrap_or(false)
 	}
 	
-	fn peekLine(&mut self) -> usize {
-		self.tokensIter.peek().map(|t| t.line).unwrap_or(0)
+	fn peekLine(&mut self) -> Option<usize> {
+		self.tokensIter.peek().map(|t| t.line)
 	}
 	
 	// fn matchToken(&mut self, types: &[TokenType]) -> bool {

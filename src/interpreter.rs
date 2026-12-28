@@ -102,12 +102,12 @@ impl Interpreter {
 						.collect::<SneikaResult<Vec<_>>>()?;
 					
 					if callable.arity() != arguments.len() {
-						Err(SneikaError::Interpreter(0, format!("Expected {} arguments but got {}.", callable.arity(), arguments.len())))
+						Err(SneikaError::Interpreter(None, format!("Expected {} arguments but got {}.", callable.arity(), arguments.len())))
 					} else {
 						Ok(callable.call(self, &arguments)?)
 					}
 				} else {
-					Err(SneikaError::Interpreter(0, "Can only call functions.".to_string()))
+					Err(SneikaError::Interpreter(None, "Can only call functions.".to_string()))
 				}
 			},
 			Expression::Grouping(expression) => self.evaluate(expression)?,

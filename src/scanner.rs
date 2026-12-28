@@ -85,7 +85,7 @@ impl Scanner {
 			} else if self.isAlpha(c) {
 				self.identifier();
 			} else {
-				return Err(SneikaError::Scanner(self.line, format!("Unexpected character '{}'.", c)))
+				return Err(SneikaError::Scanner(Some(self.line), format!("Unexpected character '{}'.", c)))
 			},
 		}
 		Ok(())
@@ -100,7 +100,7 @@ impl Scanner {
 		}
 		
 		if self.isAtEnd() {
-			return Err(SneikaError::Scanner(self.line, "Unterminated string.".to_string()));
+			return Err(SneikaError::Scanner(Some(self.line), "Unterminated string.".to_string()));
 		}
 		
 		self.advance();

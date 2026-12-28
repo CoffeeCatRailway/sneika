@@ -42,6 +42,30 @@ impl Interpreter {
 				None
 			}
 		}))));
+		globals.borrow_mut().define(&Rc::new("intege".to_string()), Rc::new(Literal::Callable(Rc::new(Callable::NativeFunction {
+			name: Rc::new("intege".to_string()),
+			arity: 1,
+			fun: |args| {
+				if let Literal::Float(f) = *args[0] {
+					Some(Rc::new(Literal::Integer(f.floor() as i64)))
+				} else {
+					println!("{}", "Error: 'intege' was passed a non-decimal argument".red());
+					Some(Rc::new(Literal::Integer(0)))
+				}
+			}
+		}))));
+		globals.borrow_mut().define(&Rc::new("desima".to_string()), Rc::new(Literal::Callable(Rc::new(Callable::NativeFunction {
+			name: Rc::new("desima".to_string()),
+			arity: 1,
+			fun: |args| {
+				if let Literal::Integer(i) = *args[0] {
+					Some(Rc::new(Literal::Float(i as f64)))
+				} else {
+					println!("{}", "Error: 'desima' was passed a non-decimal argument".red());
+					Some(Rc::new(Literal::Float(0.0)))
+				}
+			}
+		}))));
 		
 		Interpreter {
 			scopes: HashMap::new(),

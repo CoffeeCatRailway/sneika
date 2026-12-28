@@ -14,9 +14,9 @@ Any marked with '*' are to be implemented
 |English|Angelika|English|Angelika|English|Angelika|
 |:--:|:--:|:--:|:--:|:--:|:--:|
 |if|ife|true|tru|clock()|kloke()|
-|else|else|false|folse|exit(int)|eksi(inte)|
-|if end|ifende*|null|nale|
-|function|fanke|
+|else|else|false|folse|exit(integer)|eksi(intege)|
+|if end|ifende*|null|nale|int(float)|intege(desima)|
+|function|fanke|||float(int)|desima(intege)|
 |function end|fankende*|
 |for|fo|
 |for end|foende*|

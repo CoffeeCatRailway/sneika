@@ -26,11 +26,12 @@ printe fibo(N);
 printe "fibo took " + (kloke() - start) + " seconds";
 
 vare total = 0.0;
+vare steps = 10;
 
-fo (vare i = 0; i < 10; i=i+1) {
+fo (vare i = 0; i < steps; i=i+1) {
 	start = kloke();
 	printe fibo_recursive(N);
 	total = total + (kloke() - start);
 }
 
-printe "fibo_recursive took ~" + (total / 10.0) + " seconds";
+printe "fibo_recursive took ~" + (total / desima(steps)) + " seconds";

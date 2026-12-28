@@ -11,8 +11,8 @@ use colored::Colorize;
 
 #[derive(Clone, Debug)]
 pub enum Callable {
-	NativeFunction { name: String, arity: usize, fun: fn(&Vec<Rc<Literal>>) -> Option<Rc<Literal>> },
-	Function { name: Token, parameters: Rc<Vec<String>>, body: Rc<Vec<Statement>>, closure: Rc<RefCell<Environment>> },
+	NativeFunction { name: Rc<String>, arity: usize, fun: fn(&Vec<Rc<Literal>>) -> Option<Rc<Literal>> },
+	Function { name: Rc<Token>, parameters: Rc<Vec<Rc<String>>>, body: Rc<Vec<Statement>>, closure: Rc<RefCell<Environment>> },
 }
 
 impl Display for Callable {
@@ -22,7 +22,7 @@ impl Display for Callable {
 				format!("{}({} parameters)", name.purple(), arity)
 			},
 			Callable::Function { name, parameters, .. } => {
-				let parameters = parameters.join(", ");
+				let parameters = parameters.iter().map(|s| (*(*s)).clone()).collect::<Vec<_>>().join(", ");
 				format!("{}({})", name.lexeme.clone().yellow(), parameters.green())
 			},
 		}).green())

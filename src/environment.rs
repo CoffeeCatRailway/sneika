@@ -8,7 +8,7 @@ use crate::resolver::Depth;
 #[derive(Debug)]
 pub struct Environment {
     enclosing: Option<Rc<RefCell<Environment>>>,
-	values: HashMap<String, Rc<Literal>>,
+	values: HashMap<Rc<String>, Rc<Literal>>,
 }
 
 impl Environment {
@@ -26,11 +26,11 @@ impl Environment {
 		}
 	}
 	
-	pub fn define(&mut self, name: &str, value: Rc<Literal>) {
-		self.values.insert(name.to_owned(), value);
+	pub fn define(&mut self, name: &Rc<String>, value: Rc<Literal>) {
+		self.values.insert(name.clone(), value);
 	}
 	
-	pub fn get(&self, depth: Depth, name: &str) -> SneikaResult<Rc<Literal>> {
+	pub fn get(&self, depth: Depth, name: &Rc<String>) -> SneikaResult<Rc<Literal>> {
 		if depth == 0 {
 			self.getHere(name)
 		} else {
@@ -41,7 +41,7 @@ impl Environment {
 		}
 	}
 	
-	fn getHere(&self, name: &str) -> SneikaResult<Rc<Literal>> {
+	fn getHere(&self, name: &Rc<String>) -> SneikaResult<Rc<Literal>> {
 		if let Some(value) = self.values.get(name) {
 			Ok(value.clone())
 		} else {
@@ -49,7 +49,7 @@ impl Environment {
 		}
 	}
 	
-	pub fn assign(&mut self, depth: Depth, name: &str, value: Rc<Literal>) -> SneikaResult<()> {
+	pub fn assign(&mut self, depth: Depth, name: &Rc<String>, value: Rc<Literal>) -> SneikaResult<()> {
 		if depth == 0 {
 			self.assignHere(name, value)
 		} else {
@@ -60,9 +60,9 @@ impl Environment {
 		}
 	}
 	
-	fn assignHere(&mut self, name: &str, value: Rc<Literal>) -> SneikaResult<()> {
+	fn assignHere(&mut self, name: &Rc<String>, value: Rc<Literal>) -> SneikaResult<()> {
 		if self.values.contains_key(name) {
-			self.values.insert(name.to_owned(), value);
+			self.values.insert(name.clone(), value);
 			Ok(())
 		} else {
 			Err(SneikaError::Environment(format!("Can't assign to undefined variable '{}'", name)))

@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::rc::Rc;
 use crate::error::{SneikaError, SneikaResult};
 use crate::token::{Expression, Id, Statement, Token};
 
@@ -16,7 +17,7 @@ pub fn resolve(statements: &Vec<Statement>) -> SneikaResult<HashMap<Id, Depth>> 
 }
 
 struct Resolver {
-    scopes: Vec<HashMap<String, bool>>,
+    scopes: Vec<HashMap<Rc<String>, bool>>,
     idToDepth: HashMap<Id, Depth>,
     currentFunction: FunctionType,
 }
@@ -141,11 +142,11 @@ impl Resolver {
         self.scopes.pop();
     }
     
-    fn declare(&mut self, name: &String) {
+    fn declare(&mut self, name: &Rc<String>) {
         self.scopes.last_mut().map(|m| m.insert(name.clone(), false));
     }
     
-    fn define(&mut self, name: &String) {
+    fn define(&mut self, name: &Rc<String>) {
         self.scopes.last_mut().map(|m| m.insert(name.clone(), true));
     }
     

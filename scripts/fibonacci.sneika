@@ -19,12 +19,18 @@ fanke fibo_recursive(n) {
 	ritune fibo_recursive(n - 2) + fibo_recursive(n - 1);
 }
 
-vare N = 20;
+vare N = 30;
 
 vare start = kloke();
 printe fibo(N);
 printe "fibo took " + (kloke() - start) + " seconds";
 
-start = kloke();
-printe fibo_recursive(N);
-printe "fibo_recursive took " + (kloke() - start) + " seconds";
+vare total = 0.0;
+
+fo (vare i = 0; i < 10; i=i+1) {
+	start = kloke();
+	printe fibo_recursive(N);
+	total = total + (kloke() - start);
+}
+
+printe "fibo_recursive took ~" + (total / 10.0) + " seconds";

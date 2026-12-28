@@ -22,16 +22,16 @@ impl Interpreter {
 	pub fn new() -> Interpreter {
 		let globals = Rc::new(RefCell::new(Environment::new()));
 		
-		globals.borrow_mut().define("kloke", Rc::new(Literal::Callable(Box::new(Callable::NativeFunction {
-			name: "kloke".to_string(),
+		globals.borrow_mut().define(&Rc::new("kloke".to_string()), Rc::new(Literal::Callable(Rc::new(Callable::NativeFunction {
+			name: Rc::new("kloke".to_string()),
 			arity: 0,
 			fun: |_| {
 				let now = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap();
 				Some(Rc::new(Literal::Float(now.as_secs_f64())))
 			}
 		}))));
-		globals.borrow_mut().define("eksi", Rc::new(Literal::Callable(Box::new(Callable::NativeFunction {
-			name: "eksi".to_string(),
+		globals.borrow_mut().define(&Rc::new("eksi".to_string()), Rc::new(Literal::Callable(Rc::new(Callable::NativeFunction {
+			name: Rc::new("eksi".to_string()),
 			arity: 1,
 			fun: |args| {
 				if let Literal::Integer(i) = *args[0] {
@@ -155,7 +155,7 @@ impl Interpreter {
 			Statement::Expression(expression) => { self.evaluate(expression)?; },
 			Statement::Function { name, parameters, body } => {
 				let function = Callable::Function { name: name.clone(), parameters: parameters.clone(), body: body.clone(), closure: self.environment.clone() };
-				self.environment.borrow_mut().define(&name.lexeme, Rc::new(Literal::Callable(Box::new(function))));
+				self.environment.borrow_mut().define(&name.lexeme, Rc::new(Literal::Callable(Rc::new(function))));
 			},
 			Statement::If { condition, thenBranch, elseBranch } => match self.evaluate(condition)?.as_ref() {
 				Literal::Boolean(true) => { self.execute(thenBranch)?; },

@@ -34,7 +34,7 @@ pub enum TokenType {
 #[derive(Debug, Clone, PartialEq)]
 pub struct Token {
 	pub tokenType: TokenType,
-	pub lexeme: String,
+	pub lexeme: Rc<String>,
 	pub line: usize,
 }
 
@@ -48,7 +48,7 @@ impl Token {
 	pub fn new(tokenType: TokenType, lexeme: String, line: usize) -> Token {
 		Token {
 			tokenType,
-			lexeme,
+			lexeme: Rc::new(lexeme),
 			line,
 		}
 	}
@@ -58,14 +58,14 @@ pub type Id = u64;
 
 #[derive(Debug, Clone)]
 pub enum Expression {
-	Assign { id: Id, name: Token, value: Box<Expression> },
-	Binary { left: Box<Expression>, operator: TokenType, right: Box<Expression> },
-	Call { callee: Box<Expression>, arguments: Rc<Vec<Expression>> },
-	Grouping(Box<Expression>),
+	Assign { id: Id, name: Rc<Token>, value: Rc<Expression> },
+	Binary { left: Rc<Expression>, operator: TokenType, right: Rc<Expression> },
+	Call { callee: Rc<Expression>, arguments: Rc<Vec<Expression>> },
+	Grouping(Rc<Expression>),
 	Literal(Rc<Literal>),
-	Logical { left: Box<Expression>, operator: TokenType, right: Box<Expression> },
-	Unary { operator: TokenType, right: Box<Expression> },
-	Variable { id: Id, name: Token },
+	Logical { left: Rc<Expression>, operator: TokenType, right: Rc<Expression> },
+	Unary { operator: TokenType, right: Rc<Expression> },
+	Variable { id: Id, name: Rc<Token> },
 }
 
 impl Display for Expression {
@@ -86,13 +86,13 @@ impl Display for Expression {
 #[derive(Debug, Clone)]
 pub enum Statement {
 	Block(Rc<Vec<Statement>>),
-	Expression(Box<Expression>),
-	Function { name: Token, parameters: Rc<Vec<String>>, body: Rc<Vec<Statement>> },
-	If { condition: Expression, thenBranch: Box<Statement>, elseBranch: Option<Box<Statement>> },
+	Expression(Rc<Expression>),
+	Function { name: Rc<Token>, parameters: Rc<Vec<Rc<String>>>, body: Rc<Vec<Statement>> },
+	If { condition: Expression, thenBranch: Rc<Statement>, elseBranch: Option<Rc<Statement>> },
 	Print(Expression),
 	Return { line: usize, value: Option<Expression> },
-	Var { name: Token, value: Option<Expression> },
-	While { condition: Expression, body: Box<Statement> },
+	Var { name: Rc<Token>, value: Option<Expression> },
+	While { condition: Expression, body: Rc<Statement> },
 }
 
 impl Display for Statement {

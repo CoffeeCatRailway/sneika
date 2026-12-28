@@ -106,7 +106,7 @@ impl Scanner {
 		self.advance();
 		
 		let text = self.source[(self.start + 1)..(self.current - 1)].to_string();
-		self.addToken(TokenType::String(Rc::new(Literal::String(text))));
+		self.addToken(TokenType::String(Rc::new(Literal::String(Rc::new(text)))));
 		Ok(())
 	}
 	

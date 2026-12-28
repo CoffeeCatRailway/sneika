@@ -16,6 +16,7 @@ use crate::scanner::Scanner;
 use std::io::Write;
 use std::process::exit;
 use std::{env, fs, io};
+use std::rc::Rc;
 use colored::Colorize;
 use crate::error::SneikaResult;
 
@@ -97,8 +98,8 @@ impl Sneika {
     
     fn run(&mut self, source: &str) -> SneikaResult<()> {
         let mut scanner = Scanner::new(source.to_string());
-        let tokens = scanner.scanTokens()?;
-        let mut parser = Parser::new(tokens);
+        let tokens = scanner.scanTokens()?.iter().map(|t| Rc::new(t.clone())).collect::<Vec<_>>();
+        let mut parser = Parser::new(&tokens);
         let statements = parser.parse()?;
         
         let scopes = resolver::resolve(&statements)?;

@@ -15,11 +15,11 @@ fn nextId() -> Id {
 }
 
 pub struct Parser<'a> {
-	tokensIter: Peekable<Iter<'a, Token>>
+	tokensIter: Peekable<Iter<'a, Rc<Token>>>
 }
 
 impl<'a> Parser<'a> {
-    pub fn new(tokens: &'a Vec<Token>) -> Parser<'a> {
+    pub fn new(tokens: &'a Vec<Rc<Token>>) -> Parser<'a> {
         Parser {
 			tokensIter: tokens.iter().peekable(),
 		}
@@ -88,9 +88,9 @@ impl<'a> Parser<'a> {
 		let mut body = self.statement()?;
 		
 		if let Some(increment) = increment {
-			body = Statement::Block(Rc::new(vec![body, Statement::Expression(Box::new(increment))]));
+			body = Statement::Block(Rc::new(vec![body, Statement::Expression(Rc::new(increment))]));
 		}
-		body = Statement::While { condition, body: Box::new(body) };
+		body = Statement::While { condition, body: Rc::new(body) };
 		
 		if let Some(initializer) = initializer {
 			body = Statement::Block(Rc::new(vec![initializer, body]));
@@ -107,10 +107,10 @@ impl<'a> Parser<'a> {
 		let condition = self.expression()?;
 		self.consume(TokenType::ParenClose, "Expected ')' after if condition.")?;
 		
-		let thenBranch = Box::new(self.statement()?);
+		let thenBranch = Rc::new(self.statement()?);
 		let  elseBranch = if self.matches(&TokenType::Else) {
 			self.tokensIter.next();
-			Some(Box::new(self.statement()?))
+			Some(Rc::new(self.statement()?))
 		} else {
 			None
 		};
@@ -173,7 +173,7 @@ impl<'a> Parser<'a> {
 		let condition = self.expression()?;
 		self.consume(TokenType::ParenClose, "Expected ')' after while condition.")?;
 		
-		let body = Box::new(self.statement()?);
+		let body = Rc::new(self.statement()?);
 		let statement = Statement::While { condition, body };
 		printDebug!("{} {}", "> while:".cyan(), statement);
 		Ok(statement)
@@ -182,7 +182,7 @@ impl<'a> Parser<'a> {
 	fn expressionStatement(&mut self) -> SneikaResult<Statement>  {
 		let expression = self.expression()?;
 		self.consume(TokenType::Semicolon, "Expected ';' after expression.")?;
-		let statement = Statement::Expression(Box::new(expression));
+		let statement = Statement::Expression(Rc::new(expression));
 		printDebug!("{} {}", "> expression:".cyan(), statement);
 		Ok(statement)
 	}
@@ -246,7 +246,7 @@ impl<'a> Parser<'a> {
 				Expression::Variable { name, .. } => expression = Expression::Assign {
 					id: nextId(),
 					name,
-					value: Box::new(value),
+					value: Rc::new(value),
 				},
 				_ => return Err(SneikaError::Parser(self.peekLine(), "Invalid assignment target".to_string())),
 			}
@@ -263,9 +263,9 @@ impl<'a> Parser<'a> {
 			self.tokensIter.next();
 			let right = self.and()?;
 			expression = Expression::Logical {
-				left: Box::new(expression),
+				left: Rc::new(expression),
 				operator: TokenType::Or,
-				right: Box::new(right)
+				right: Rc::new(right)
 			};
 		}
 		
@@ -281,9 +281,9 @@ impl<'a> Parser<'a> {
 			self.tokensIter.next();
 			let right = self.equality()?;
 			expression = Expression::Logical {
-				left: Box::new(expression),
+				left: Rc::new(expression),
 				operator: TokenType::And,
-				right: Box::new(right)
+				right: Rc::new(right)
 			};
 		}
 		
@@ -298,7 +298,7 @@ impl<'a> Parser<'a> {
 			let operator = self.tokensIter.peek().unwrap().tokenType.clone();
 			self.tokensIter.next();
 			let right = self.comparison()?;
-			expression = Expression::Binary { left: Box::new(expression), operator, right: Box::new(right) };
+			expression = Expression::Binary { left: Rc::new(expression), operator, right: Rc::new(right) };
 		}
 		
 		// printDebug!("{} {}", "> equality:".blue(), expression);
@@ -312,7 +312,7 @@ impl<'a> Parser<'a> {
 			let operator = self.tokensIter.peek().unwrap().tokenType.clone();
 			self.tokensIter.next();
 			let right = self.addition()?;
-			expression = Expression::Binary { left: Box::new(expression), operator, right: Box::new(right) };
+			expression = Expression::Binary { left: Rc::new(expression), operator, right: Rc::new(right) };
 		}
 		
 		// printDebug!("{} {}", "> comparison:".blue(), expression);
@@ -326,7 +326,7 @@ impl<'a> Parser<'a> {
 			let operator = self.tokensIter.peek().unwrap().tokenType.clone();
 			self.tokensIter.next();
 			let right = self.multiplication()?;
-			expression = Expression::Binary { left: Box::new(expression), operator, right: Box::new(right) };
+			expression = Expression::Binary { left: Rc::new(expression), operator, right: Rc::new(right) };
 		}
 		
 		// printDebug!("{} {}", "> addition:".blue(), expression);
@@ -340,7 +340,7 @@ impl<'a> Parser<'a> {
 			let operator = self.tokensIter.peek().unwrap().tokenType.clone();
 			self.tokensIter.next();
 			let right = self.unary()?;
-			expression = Expression::Binary { left: Box::new(expression), operator, right: Box::new(right) };
+			expression = Expression::Binary { left: Rc::new(expression), operator, right: Rc::new(right) };
 		}
 		
 		// printDebug!("{} {}", "> multiplication:".blue(), expression);
@@ -353,7 +353,7 @@ impl<'a> Parser<'a> {
 			self.tokensIter.next();
 			let right = self.unary()?;
 			
-			let expression = Expression::Unary { operator, right: Box::new(right) };
+			let expression = Expression::Unary { operator, right: Rc::new(right) };
 			// printDebug!("{} {}", "> unary:".blue(), expression);
 			return Ok(expression);
 		}
@@ -399,7 +399,7 @@ impl<'a> Parser<'a> {
 		// println!("{:#?}", self.tokensIter.peek());
 		self.consume(TokenType::ParenClose, "Expected ')' after arguments.")?;
 		
-		let expression = Expression::Call { callee: Box::new(callee), arguments: Rc::new(arguments) };
+		let expression = Expression::Call { callee: Rc::new(callee), arguments: Rc::new(arguments) };
 		printDebug!("{} {}", "> finishCall:".blue(), expression);
 		Ok(expression)
 	}
@@ -416,7 +416,7 @@ impl<'a> Parser<'a> {
 				TokenType::ParenOpen => {
 					let expression = self.expression()?;
 					self.consume(TokenType::ParenClose, "Expected ')' after expression")?;
-					Expression::Grouping(Box::new(expression))
+					Expression::Grouping(Rc::new(expression))
 				}
 				_ => { return Err(SneikaError::Parser(Some(token.line), format!("Expected expression but got '{}'", token.lexeme))); },
 			};
@@ -427,11 +427,11 @@ impl<'a> Parser<'a> {
 		}
 	}
 	
-	fn consume(&mut self, tokenType: TokenType, message: &str) -> SneikaResult<&Token> {
+	fn consume(&mut self, tokenType: TokenType, message: &str) -> SneikaResult<Rc<Token>> {
 		if let Some(token) = self.tokensIter.next() {
 			if token.tokenType == tokenType {
 				printDebug!("{} {}", "> consume:".magenta(), token);
-				Ok(token)
+				Ok(token.clone())
 			} else {
 				printDebug!("{} {}", "> consume:".magenta(), token);
 				Err(SneikaError::Parser(Some(token.line), format!("{} Got '{}'", message, token.lexeme)))
@@ -453,72 +453,4 @@ impl<'a> Parser<'a> {
 	fn peekLine(&mut self) -> Option<usize> {
 		self.tokensIter.peek().map(|t| t.line)
 	}
-	
-	// fn matchToken(&mut self, types: &[TokenType]) -> bool {
-	// 	for tokenType in types {
-	// 		if self.check(tokenType.clone()) {
-	// 			self.advance();
-	// 			return true;
-	// 		}
-	// 	}
-	// 	false
-	// }
-	//
-	// fn check(&self, tokenType: TokenType) -> bool {
-	// 	if self.isAtEnd() {
-	// 		return false;
-	// 	}
-	// 	self.peek().tokenType == tokenType
-	// }
-	//
-	// fn advance(&mut self) -> &Token {
-	// 	if !self.isAtEnd() {
-	// 		self.current += 1;
-	// 	}
-	// 	self.previous()
-	// }
-	//
-	// fn isAtEnd(&self) -> bool {
-	// 	self.peek().tokenType == TokenType::EOF
-	// }
-	//
-	// fn peek(&self) -> &Token {
-	// 	&self.tokens[self.current]
-	// }
-	//
-	// fn previous(&self) -> &Token {
-	// 	&self.tokens[self.current - 1]
-	// }
-	//
-	// fn synchronize(&mut self) {
-	// 	self.advance();
-	//
-	// 	while !self.isAtEnd() {
-	// 		if self.previous().tokenType == TokenType::Semicolon {
-	// 			return;
-	// 		}
-	//
-	// 		match self.peek().tokenType {
-	// 			TokenType::If | TokenType::Else | TokenType::IfEnd |
-	// 			TokenType::Func | TokenType::FuncEnd |
-	// 			TokenType::For | TokenType::ForEnd |
-	// 			TokenType::While | TokenType::WhileEnd |
-	// 			TokenType::Print | TokenType::Return | TokenType::Var => return,
-	// 			_ => {},
-	// 		}
-	//
-	// 		self.advance();
-	// 	}
-	// }
 }
-
-// impl<'a> Iterator for Parser<'a> {
-// 	type Item = SneikaResult<Statement>;
-//
-// 	fn next(&mut self) -> Option<Self::Item> {
-// 		match self.tokensIter.peek() {
-// 			None | Some(Token { tokenType: TokenType::EOF, .. }) => None,
-// 			_ => Some(self.statement()),
-// 		}
-// 	}
-// }

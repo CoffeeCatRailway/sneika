@@ -10,7 +10,7 @@ printe "";
 
 vare state = kloke();
 fo (vare i = 0; i < 1000000; i=i+1) {}
-printe (kloke() - state) + " sekonde";
+printe "fo i < 1000000 took " + (kloke() - state) + " sekonde";
 
 eksi("hi");
 eksi(2);

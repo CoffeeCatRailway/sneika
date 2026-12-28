@@ -13,10 +13,10 @@ An added twist is all the keywords are in my con-script Angelika which is a simp
 Any marked with '*' are to be implemented
 |English|Angelika|English|Angelika|English|Angelika|
 |:--:|:--:|:--:|:--:|:--:|:--:|
-|if|ife|true|tru|clock()|kloke()|
-|else|else|false|folse|exit(integer)|eksi(intege)|
-|if end|ifende*|null|nale|int(float)|intege(desima)|
-|function|fanke|||float(int)|desima(intege)|
+|if|ife|true|povi|clock()|kloke()|
+|else|else|false|no|exit(integer)|eksi(intege)|
+|if end|ifende*|null|nale|int(v)|intege(v)|
+|function|fanke|||float(v)|desima(v)|
 |function end|fankende*|
 |for|fo|
 |for end|foende*|

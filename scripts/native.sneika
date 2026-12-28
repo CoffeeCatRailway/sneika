@@ -1,8 +1,8 @@
 printe "'0.9' = " + intege("0.9");
 printe "0 = " + intege(0);
 printe "0.1 = " + intege(0.1);
-printe "tru = " + intege(tru);
-printe "folse = " + intege(folse);
+printe "povi = " + intege(povi);
+printe "no = " + intege(no);
 
 vare state = kloke();
 fo (vare i = 0; i < 1000000; i=i+1) {}

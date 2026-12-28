@@ -18,7 +18,7 @@ pub enum TokenType {
 
 	// literals
 	Identifier, String(Rc<Literal>), Number(Rc<Literal>),		// VAR "string" 0/0.0
-	True, False, Null,											// tru folse nale
+	True, False, Null,											// povi no nale
 
 	// keywords
 	Or, And,													// atre ane

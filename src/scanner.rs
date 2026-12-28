@@ -133,8 +133,8 @@ impl Scanner {
 		
 		let text = self.source[self.start..self.current].to_string();
 		let lookup = match text.as_str() {
-			"tru" => TokenType::True,
-			"folse" => TokenType::False,
+			"povi" => TokenType::True,
+			"no" => TokenType::False,
 			"nale" => TokenType::Null,
 			
 			"atre" => TokenType::Or,

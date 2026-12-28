@@ -10,7 +10,7 @@ printe "";
 printe "1 == 1 = " + (1 == 1);
 printe "1.1 == 1.1 = " + (1.1 == 1.1);
 printe "";
-printe "tru == tru = " + (tru == tru);
+printe "povi == povi = " + (povi == povi);
 printe "nale == nale = " + (nale == nale);
 printe "";
 

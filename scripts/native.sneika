@@ -1,16 +1,29 @@
+printe "stine:";
+printe "povi = " + stine(povi);
+printe "no = " + stine(no);
+printe "nale = " + stine(nale);
+fanke a() {}
+printe "fanke a = " + stine(a);
+printe "";
+
+printe "intege/desima:";
 printe "'0.9' = " + intege("0.9");
 printe "0 = " + intege(0);
 printe "0.1 = " + intege(0.1);
 printe "povi = " + intege(povi);
 printe "no = " + intege(no);
 printe "";
+
+printe "sole/biale:";
 printe "sole(2, 3) = " + smole(2, 3);
 printe "biale(2.6, 3) = " + biale(2.6, 3);
 printe "";
 
+printe "kloke:";
 vare state = kloke();
 fo (vare i = 0; i < 1000000; i=i+1) {}
 printe "fo i < 1000000 took " + (kloke() - state) + " sekonde";
 
+printe "eksi:";
 eksi("hi");
 eksi(2);

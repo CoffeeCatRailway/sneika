@@ -19,7 +19,7 @@ Any marked with '*' are to be implemented
 |function|fanke|||float(v)|desima(v)|
 |function end|fankende*|||min(a, b)|smole(a, b)|
 |for|fo|||max(a, b)|biale(a, b)|
-|for end|foende*|
+|for end|foende*|||string(v)|stine(b)|
 |while|wale|
 |while end|walende*|
 |print|printe|

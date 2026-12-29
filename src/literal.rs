@@ -21,7 +21,7 @@ impl Display for Literal {
 			Literal::String(s) => write!(f, "{}", s.green()),
 			Literal::Integer(i) => write!(f, "{}", format!("{}", i).green()),
 			Literal::Float(fl) => write!(f, "{}", format!("{}", fl).green()),
-			Literal::Boolean(b) => write!(f, "{}", format!("{}", b).green()),
+			Literal::Boolean(b) => write!(f, "{}", format!("{}", if *b { "povi" } else { "no" }).green()),
 			Literal::Null => write!(f, "{}", "nale".green()),
 			Literal::Callable(c) => write!(f, "{}", c),
 		}

@@ -44,6 +44,9 @@ impl Interpreter {
 				}
 			}
 		});
+		defineNativeFunc("stine", 1, |args| {
+			Some(Rc::new(Literal::String(Rc::new(format!("{}", args[0])))))
+		});
 		defineNativeFunc("intege", 1, |args| {
 			match args[0].as_ref() {
 				Literal::String(s) => Some(Rc::new(Literal::Integer(s.parse::<i64>().unwrap_or(0)))),

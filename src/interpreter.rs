@@ -66,18 +66,10 @@ impl Interpreter {
 			let l = args[0].as_ref();
 			let r = args[1].as_ref();
 			match (l, r) {
-				(Literal::Integer(l), Literal::Integer(r)) => {
-					Some(Rc::new(Literal::Integer(*l.min(r))))
-				},
-				(Literal::Integer(l), Literal::Float(r)) => {
-					Some(Rc::new(Literal::Float((*l as f64).min(*r))))
-				},
-				(Literal::Float(l), Literal::Integer(r)) => {
-					Some(Rc::new(Literal::Float(l.min(*r as f64))))
-				},
-				(Literal::Float(l), Literal::Float(r)) => {
-					Some(Rc::new(Literal::Float(l.min(*r))))
-				},
+				(Literal::Integer(l), Literal::Integer(r)) => Some(Rc::new(Literal::Integer(*l.min(r)))),
+				(Literal::Integer(l), Literal::Float(r)) => Some(Rc::new(Literal::Float((*l as f64).min(*r)))),
+				(Literal::Float(l), Literal::Integer(r)) => Some(Rc::new(Literal::Float(l.min(*r as f64)))),
+				(Literal::Float(l), Literal::Float(r)) => Some(Rc::new(Literal::Float(l.min(*r)))),
 				(_, _) => {
 					println!("{}", "Error: 'smole' was passed a non-numerical argument".red());
 					None
@@ -88,18 +80,10 @@ impl Interpreter {
 			let l = args[0].as_ref();
 			let r = args[1].as_ref();
 			match (l, r) {
-				(Literal::Integer(l), Literal::Integer(r)) => {
-					Some(Rc::new(Literal::Integer(*l.max(r))))
-				},
-				(Literal::Integer(l), Literal::Float(r)) => {
-					Some(Rc::new(Literal::Float((*l as f64).max(*r))))
-				},
-				(Literal::Float(l), Literal::Integer(r)) => {
-					Some(Rc::new(Literal::Float(l.max(*r as f64))))
-				},
-				(Literal::Float(l), Literal::Float(r)) => {
-					Some(Rc::new(Literal::Float(l.max(*r))))
-				},
+				(Literal::Integer(l), Literal::Integer(r)) => Some(Rc::new(Literal::Integer(*l.max(r)))),
+				(Literal::Integer(l), Literal::Float(r)) => Some(Rc::new(Literal::Float((*l as f64).max(*r)))),
+				(Literal::Float(l), Literal::Integer(r)) => Some(Rc::new(Literal::Float(l.max(*r as f64)))),
+				(Literal::Float(l), Literal::Float(r)) => Some(Rc::new(Literal::Float(l.max(*r)))),
 				(_, _) => {
 					println!("{}", "Error: 'biale' was passed a non-numerical argument".red());
 					None

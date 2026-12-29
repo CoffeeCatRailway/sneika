@@ -101,7 +101,7 @@ impl Interpreter {
 		}
 	}
 	
-	pub fn interpret(&mut self, statements: &Vec<Statement>) -> SneikaResult<()>  {
+	pub fn interpret(&mut self, statements: &Vec<Rc<Statement>>) -> SneikaResult<()>  {
 		for statement in statements {
 			self.execute(statement)?;
 		}
@@ -242,7 +242,7 @@ impl Interpreter {
 		Ok(())
 	}
 	
-	pub fn executeStatements(&mut self, statements: &Vec<Statement>, environment: Rc<RefCell<Environment>>) -> SneikaResult<()> {
+	pub fn executeStatements(&mut self, statements: &Vec<Rc<Statement>>, environment: Rc<RefCell<Environment>>) -> SneikaResult<()> {
 		let previous = self.environment.clone();
 		self.environment = environment;
 		

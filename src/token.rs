@@ -60,7 +60,7 @@ pub type Id = u64;
 pub enum Expression {
 	Assign { id: Id, name: Rc<Token>, value: Rc<Expression> },
 	Binary { left: Rc<Expression>, operator: TokenType, right: Rc<Expression> },
-	Call { callee: Rc<Expression>, arguments: Rc<Vec<Expression>> },
+	Call { callee: Rc<Expression>, arguments: Rc<Vec<Rc<Expression>>> },
 	Grouping(Rc<Expression>),
 	Literal(Rc<Literal>),
 	Logical { left: Rc<Expression>, operator: TokenType, right: Rc<Expression> },
@@ -85,14 +85,15 @@ impl Display for Expression {
 
 #[derive(Debug, Clone)]
 pub enum Statement {
-	Block(Rc<Vec<Statement>>),
+	Block(Rc<Vec<Rc<Statement>>>),
+	// Struct { name: Rc<Token>, fields: Rc<Vec<Rc<Statement>>> },
 	Expression(Rc<Expression>),
-	Function { name: Rc<Token>, parameters: Rc<Vec<Rc<String>>>, body: Rc<Vec<Statement>> },
-	If { condition: Expression, thenBranch: Rc<Statement>, elseBranch: Option<Rc<Statement>> },
-	Print(Expression),
-	Return { line: usize, value: Option<Expression> },
-	Var { name: Rc<Token>, value: Option<Expression> },
-	While { condition: Expression, body: Rc<Statement> },
+	Function { name: Rc<Token>, parameters: Rc<Vec<Rc<String>>>, body: Rc<Vec<Rc<Statement>>> },
+	If { condition: Rc<Expression>, thenBranch: Rc<Statement>, elseBranch: Option<Rc<Statement>> },
+	Print(Rc<Expression>),
+	Return { line: usize, value: Option<Rc<Expression>> },
+	Var { name: Rc<Token>, value: Option<Rc<Expression>> },
+	While { condition: Rc<Expression>, body: Rc<Statement> },
 }
 
 impl Display for Statement {

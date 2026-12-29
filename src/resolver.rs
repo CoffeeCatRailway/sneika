@@ -11,7 +11,7 @@ enum FunctionType {
 
 pub type Depth = u64;
 
-pub fn resolve(statements: &Vec<Statement>) -> SneikaResult<HashMap<Id, Depth>> {
+pub fn resolve(statements: &Vec<Rc<Statement>>) -> SneikaResult<HashMap<Id, Depth>> {
     let mut resolver = Resolver::new();
     resolver.resolve(statements)
 }
@@ -31,12 +31,12 @@ impl Resolver {
         }
     }
     
-    fn resolve(&mut self, statements: &Vec<Statement>) -> SneikaResult<HashMap<Id, Depth>> {
+    fn resolve(&mut self, statements: &Vec<Rc<Statement>>) -> SneikaResult<HashMap<Id, Depth>> {
         self.resolveStatements(statements)?;
         Ok(std::mem::take(&mut self.idToDepth))
     }
     
-    fn resolveStatements(&mut self, statements: &Vec<Statement>) -> SneikaResult<()> {
+    fn resolveStatements(&mut self, statements: &Vec<Rc<Statement>>) -> SneikaResult<()> {
         for statement in statements.iter() {
             self.resolveStatement(statement)?;
         }

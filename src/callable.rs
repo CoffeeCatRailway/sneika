@@ -12,7 +12,7 @@ use colored::Colorize;
 #[derive(Clone, Debug)]
 pub enum Callable {
 	NativeFunction { name: Rc<String>, arity: usize, fun: fn(&Vec<Rc<Literal>>) -> Option<Rc<Literal>> },
-	Function { name: Rc<Token>, parameters: Rc<Vec<Rc<String>>>, body: Rc<Vec<Statement>>, closure: Rc<RefCell<Environment>> },
+	Function { name: Rc<Token>, parameters: Rc<Vec<Rc<String>>>, body: Rc<Vec<Rc<Statement>>>, closure: Rc<RefCell<Environment>> },
 }
 
 impl Display for Callable {
